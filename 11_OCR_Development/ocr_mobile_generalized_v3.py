@@ -1,0 +1,746 @@
+
+"""Mobile OCR candidate. Extraction only; no market authorization."""
+
+import re
+import json
+import argparse
+import hashlib
+import shutil
+
+from pathlib import Path
+from PIL import Image, ImageOps
+
+import numpy as np
+import cv2
+import pytesseract
+
+
+# ============================================================
+# 1. TESSERACT CONFIGURATION
+# ============================================================
+
+tesseract_path = Path(
+    r"C:\Program Files\Tesseract-OCR\tesseract.exe"
+)
+
+if not shutil.which("tesseract") and tesseract_path.is_file():
+    pytesseract.pytesseract.tesseract_cmd = str(tesseract_path)
+
+
+NUM = r'(?:\d{1,3}(?:,\d{3})+|\d+)\.\d'
+
+TIMEFRAME_LIMITS = {
+    "15M": 900,
+    "1H": 3600,
+    "4H": 14400
+}
+
+
+# ============================================================
+# 2. VALIDATION HELPERS
+# ============================================================
+
+def price(s):
+
+    if not re.fullmatch(NUM, s):
+        return None
+
+    v = float(s.replace(",", ""))
+
+    return v if v > 0 and v * 2 == round(v * 2) else None
+
+
+def unique(values):
+
+    s = {x for x in values if x is not None}
+
+    return next(iter(s)) if len(s) == 1 else None
+
+
+def valid_timer(t, timeframe):
+
+    if not t:
+        return False
+
+    if not re.fullmatch(
+        r'(?:\d{1,2}:)?[0-5]\d:[0-5]\d', t
+    ):
+        return False
+
+    seconds = 0
+
+    for part in t.split(":"):
+        seconds = seconds * 60 + int(part)
+
+    return 0 <= seconds <= TIMEFRAME_LIMITS.get(
+        timeframe, -1
+    )
+
+
+# ============================================================
+# 3. STANDARD OCR
+# ============================================================
+
+def read(im, psm=7):
+
+    g = ImageOps.autocontrast(im.convert("L"))
+
+    a = np.asarray(g)
+
+    if np.median(a) < 128:
+        g = ImageOps.invert(g)
+
+    scale = max(
+        2,
+        min(5, round(1800 / g.width))
+    )
+
+    g = g.resize((
+        g.width * scale,
+        g.height * scale
+    ))
+
+    g = ImageOps.expand(
+        g,
+        border=12,
+        fill=255
+    )
+
+    return pytesseract.image_to_string(
+        g,
+        config=f"--psm {psm}",
+        timeout=12
+    ).strip()
+
+
+# ============================================================
+# 4. PRICE RECOVERY
+# ============================================================
+
+def recover_price(im):
+
+    g = ImageOps.autocontrast(im.convert("L"))
+
+    if np.median(np.asarray(g)) < 128:
+        g = ImageOps.invert(g)
+
+    g = g.resize(
+        (g.width * 6, g.height * 6),
+        Image.Resampling.LANCZOS
+    )
+
+    g = ImageOps.expand(
+        g,
+        border=24,
+        fill=255
+    )
+
+    raw = pytesseract.image_to_string(
+        g,
+        config=(
+            "--psm 7 "
+            "-c tessedit_char_whitelist=0123456789,."
+        ),
+        timeout=12
+    ).strip()
+
+    return raw, price(raw)
+
+
+def recover_decimal(tokens, closing_price):
+
+    if closing_price is None:
+        return None
+
+    recovered_values = []
+
+    for raw_token in tokens:
+
+        if not raw_token:
+            continue
+
+        token = raw_token.strip(" |:")
+
+        if not re.fullmatch(
+            r'[0-9][0-9,.]{3,}', token
+        ):
+            continue
+
+        digits = re.sub(r'[,.]', '', token)
+
+        if len(digits) < 2:
+            continue
+
+        recovered = price(
+            digits[:-1] + "." + digits[-1]
+        )
+
+        if recovered == closing_price:
+            recovered_values.append(recovered)
+
+    return unique(recovered_values)
+
+
+# ============================================================
+# 5. COUNTDOWN RECOVERY
+# ============================================================
+
+def recover_countdown(im, x, y, bw, bh, timeframe):
+
+    timer_crop = im.crop((
+        x,
+        y + bh // 2 - max(1, round(bh * 0.08)),
+        x + bw,
+        y + bh
+    ))
+
+    g = ImageOps.autocontrast(
+        timer_crop.convert("L")
+    )
+
+    if np.median(np.asarray(g)) < 128:
+        g = ImageOps.invert(g)
+
+    g = g.resize(
+        (g.width * 8, g.height * 8),
+        Image.Resampling.LANCZOS
+    )
+
+    g = ImageOps.expand(
+        g,
+        border=24,
+        fill=255
+    )
+
+    threshold = g.point(
+        lambda p: 255 if p > 128 else 0
+    )
+
+    recovered_timers = []
+    raw_timers = []
+
+    for variant in (g, threshold):
+
+        for psm in (7, 8):
+
+            candidate = pytesseract.image_to_string(
+                variant,
+                config=(
+                    f"--psm {psm} "
+                    "-c tessedit_char_whitelist=0123456789:"
+                ),
+                timeout=12
+            ).strip()
+
+            raw_timers.append(candidate)
+
+            if valid_timer(candidate, timeframe):
+                recovered_timers.append(candidate)
+
+    return unique(recovered_timers), raw_timers
+
+
+# ============================================================
+# 6. AXIS LABEL SELECTION
+# ============================================================
+
+def select_axis(candidates, timeframe):
+
+    valid = [
+        c for c in candidates
+        if c["price"] is not None
+        and valid_timer(c["countdown"], timeframe)
+    ]
+
+    if valid:
+
+        return (
+            unique([c["price"] for c in valid]),
+            unique([c["countdown"] for c in valid])
+        )
+
+    possible = [
+        c for c in candidates
+        if c["price"] is not None
+        or (
+            valid_timer(c["countdown"], timeframe)
+            and re.fullmatch(
+                r'[0-9][0-9,.]{3,}',
+                c["price_raw"].strip(" |:")
+            )
+        )
+    ]
+
+    if len(possible) == 1:
+
+        c = possible[0]
+
+        return (
+            c["price"],
+            c["countdown"]
+            if valid_timer(c["countdown"], timeframe)
+            else None
+        )
+
+    return None, None
+
+
+# ============================================================
+# 7. IMAGE PREPARATION
+# ============================================================
+
+def prepare_image(im):
+
+    w, h = im.size
+
+    if w < 320:
+
+        mask = np.asarray(im).min(2) < 230
+
+        xs = np.flatnonzero(mask.mean(0) > 0.5)
+        ys = np.flatnonzero(mask.mean(1) > 0.5)
+
+        if len(xs) and len(ys):
+
+            box = (
+                int(xs[0]),
+                int(ys[0]),
+                int(xs[-1]) + 1,
+                int(ys[-1]) + 1
+            )
+
+            if (
+                box[2] - box[0] >= 0.8 * w
+                and box[3] - box[1] >= 0.8 * h
+            ):
+                im = im.crop(box)
+
+        im = im.resize(
+            (im.width * 2, im.height * 2),
+            Image.Resampling.LANCZOS
+        )
+
+    return im
+
+
+# ============================================================
+# 8. MAIN MOBILE OCR EXTRACTION
+# ============================================================
+
+def extract(path):
+
+    path = Path(path)
+
+    with Image.open(path) as source:
+        im = ImageOps.exif_transpose(source).convert("RGB")
+
+    w, h = im.size
+
+    if not (
+        w >= 240
+        and h > w
+        and w * h < 25000000
+    ):
+        raise ValueError("Unsupported portrait image")
+
+    low_res = w < 320
+
+    im = prepare_image(im)
+
+    w, h = im.size
+
+    def crop(x, y, X, Y):
+
+        return im.crop((
+            round(x * w),
+            round(y * h),
+            round(X * w),
+            round(Y * h)
+        ))
+
+    # --------------------------------------------------------
+    # 8.1 Header and footer extraction
+    # --------------------------------------------------------
+
+    raw = {
+        "top": read(
+            crop(.015, .05, .83, .24), 6
+        ),
+        "bottom": read(
+            crop(.02, .94, .98, 1), 6
+        )
+    }
+
+    top = raw["top"]
+
+    matches = list(re.finditer(
+        r'\b([A-Z][A-Z0-9]{2,15})'
+        r'\s*[·.\-:]\s*(15m?|1h|4h)'
+        r'\s*[·.\-:]\s*([A-Za-z]+)',
+        top,
+        re.I
+    ))
+
+    def tf(s):
+
+        return (
+            "15M"
+            if s.lower() in ("15", "15m")
+            else s.upper()
+        )
+
+    symbol = unique([
+        m[1].upper() for m in matches
+    ])
+
+    exchange = unique([
+        m[3].upper() for m in matches
+    ])
+
+    timeframe = unique([
+        tf(m[2]) for m in matches
+    ])
+
+    # --------------------------------------------------------
+    # 8.2 OHLC extraction
+    # --------------------------------------------------------
+
+    fields = {}
+
+    for k, label in zip(
+        ("open", "high", "low", "close"),
+        ("[O0]{1,2}", "H", "L", "C")
+    ):
+
+        pattern = (
+            r'(?<![\w.,])'
+            + label
+            + r'\s*('
+            + NUM
+            + r')(?![\d.,])'
+        )
+
+        fields[k] = unique([
+            price(m[1])
+            for m in re.finditer(
+                pattern, top, re.I
+            )
+        ])
+
+    # --------------------------------------------------------
+    # 8.3 Volume, clock and timezone
+    # --------------------------------------------------------
+
+    vol = re.findall(
+        r'\bVolume\s+(\d+(?:\.\d+)?)\s*([KMB])\b',
+        top,
+        re.I
+    )
+
+    clock = re.findall(
+        r'\b((?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d)'
+        r'\s*(UTC[+-]\d{1,2}(?::[0-5]\d)?)\b',
+        raw["bottom"]
+    )
+
+    # --------------------------------------------------------
+    # 8.4 Detect colored axis labels
+    # --------------------------------------------------------
+
+    a = np.asarray(im).astype(np.int16)
+
+    r = a[:, :, 0]
+    g = a[:, :, 1]
+    b = a[:, :, 2]
+
+    mask = (
+        ((r - g > 30) & (r - b > 25))
+        |
+        ((g - r > 20) & (g - b > 8))
+    ).astype("uint8")
+
+    mask[:int(.1 * h)] = 0
+    mask[int(.95 * h):] = 0
+    mask[:, :int(.72 * w)] = 0
+
+    mask = cv2.morphologyEx(
+        mask,
+        cv2.MORPH_CLOSE,
+        np.ones((3, 5), np.uint8)
+    )
+
+    _, _, stats, _ = cv2.connectedComponentsWithStats(
+        mask
+    )
+
+    candidates = []
+
+    # --------------------------------------------------------
+    # 8.5 Extract axis price and countdown
+    # --------------------------------------------------------
+
+    for x, y, bw, bh, area in stats[1:]:
+
+        if (
+            bw < .08 * w
+            or bh < .018 * h
+            or bh > .09 * h
+            or area < .45 * bw * bh
+        ):
+            continue
+
+        price_crop = im.crop((
+            x,
+            y,
+            x + bw,
+            y + bh // 2
+        ))
+
+        timer_crop = im.crop((
+            x,
+            y + bh // 2,
+            x + bw,
+            y + bh
+        ))
+
+        p = read(price_crop, 7)
+        t = read(timer_crop, 7)
+
+        v = price(p.strip(" |:"))
+
+        t = t.strip(" |")
+
+        cd = (
+            t
+            if valid_timer(t, timeframe)
+            else None
+        )
+
+        recovery_raw = None
+        decimal_recovered = False
+        timer_recovery_raw = []
+
+        # ----------------------------------------------------
+        # 8.6 Original low-resolution timer recovery
+        # ----------------------------------------------------
+
+        if (
+            low_res
+            and cd is None
+            and re.fullmatch(
+                r'[0-9][0-9,.]{3,}',
+                p.strip(" |:")
+            )
+        ):
+
+            timer_crop = im.crop((
+                x,
+                y + bh // 2 - max(
+                    1, round(bh * .055)
+                ),
+                x + bw,
+                y + bh
+            ))
+
+            tg = ImageOps.autocontrast(
+                timer_crop.convert("L")
+            )
+
+            if np.median(np.asarray(tg)) < 128:
+                tg = ImageOps.invert(tg)
+
+            tg = tg.resize((
+                tg.width * 6,
+                tg.height * 6
+            ))
+
+            tg = ImageOps.expand(
+                tg,
+                border=24,
+                fill=255
+            )
+
+            t2 = pytesseract.image_to_string(
+                tg,
+                config=(
+                    "--psm 7 "
+                    "-c tessedit_char_whitelist=0123456789:"
+                ),
+                timeout=12
+            ).strip()
+
+            timer_recovery_raw.append(t2)
+
+            if valid_timer(t2, timeframe):
+                cd = t2
+
+        # ----------------------------------------------------
+        # 8.7 Independent price OCR recovery
+        # ----------------------------------------------------
+
+        if (
+            v is None
+            and cd is not None
+            and re.fullmatch(
+                r'[0-9][0-9,.]{3,}',
+                p.strip(" |:")
+            )
+        ):
+
+            recovery_raw, recovered = recover_price(
+                price_crop
+            )
+
+            if (
+                recovered is not None
+                and recovered == fields.get("close")
+            ):
+                v = recovered
+
+        # ----------------------------------------------------
+        # 8.8 Correct malformed decimal separators
+        # ----------------------------------------------------
+
+        if (
+            low_res
+            and v is None
+            and cd is not None
+        ):
+
+            recovered = recover_decimal(
+                [p, recovery_raw],
+                fields.get("close")
+            )
+
+            if recovered is not None:
+
+                v = recovered
+                decimal_recovered = True
+
+        # ----------------------------------------------------
+        # 8.9 Enhanced countdown recovery
+        # ----------------------------------------------------
+
+        if (
+            low_res
+            and cd is None
+            and v is not None
+        ):
+
+            recovered_cd, extra_raw = recover_countdown(
+                im,
+                x,
+                y,
+                bw,
+                bh,
+                timeframe
+            )
+
+            timer_recovery_raw.extend(extra_raw)
+
+            if recovered_cd is not None:
+                cd = recovered_cd
+
+        # ----------------------------------------------------
+        # 8.10 Store candidate diagnostics
+        # ----------------------------------------------------
+
+        candidates.append({
+            "decimal_recovered": decimal_recovered,
+            "recovery_raw": recovery_raw,
+            "timer_recovery_raw": timer_recovery_raw,
+            "box": [
+                int(z) for z in (x, y, bw, bh)
+            ],
+            "price_raw": p,
+            "countdown_raw": t,
+            "price": v,
+            "countdown": cd
+        })
+
+    # --------------------------------------------------------
+    # 8.11 Final axis selection
+    # --------------------------------------------------------
+
+    axis_price, countdown = select_axis(
+        candidates,
+        timeframe
+    )
+
+    # --------------------------------------------------------
+    # 8.12 Final output — original interface preserved
+    # --------------------------------------------------------
+
+    return dict(
+        file=path.name,
+
+        sha256=hashlib.sha256(
+            path.read_bytes()
+        ).hexdigest(),
+
+        layout="MOBILE",
+
+        symbol=symbol,
+        exchange=exchange,
+        timeframe=timeframe,
+
+        **fields,
+
+        volume_display=unique([
+            n + u.upper() for n, u in vol
+        ]),
+
+        clock=unique([
+            c for c, z in clock
+        ]),
+
+        timezone=unique([
+            z for c, z in clock
+        ]),
+
+        axis_price=axis_price,
+        countdown=countdown,
+
+        raw=raw,
+        axis_candidates=candidates,
+
+        price_mode=None,
+        capture_timestamp=None,
+
+        production_ready=False,
+        trade_authorized=False
+    )
+
+
+# ============================================================
+# 9. COMMAND-LINE EXECUTION
+# ============================================================
+
+if __name__ == "__main__":
+
+    parser = argparse.ArgumentParser()
+
+    parser.add_argument(
+        "images",
+        nargs="+"
+    )
+
+    parser.add_argument(
+        "--output",
+        default="Mobile_Generalized_V3.json"
+    )
+
+    args = parser.parse_args()
+
+    results = [
+        extract(x) for x in args.images
+    ]
+
+    Path(args.output).write_text(
+        json.dumps(results, indent=2),
+        encoding="utf-8"
+    )
+
+    print(
+        json.dumps(results, indent=2)
+    )
