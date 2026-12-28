@@ -1,0 +1,57 @@
+BTCUSD V10 OCR — Linux deployment audit
+Date: 2026-12-26
+
+Original errors and fixes
+- Cloud never ran Windows launch.bat. The entry point now sets absolute
+  module paths with the registered integration root first.
+- The bundled theme was an older file without controls() or fields().
+  Restored the approved saved BTCUSD compact-terminal theme (Dec 6 copy).
+- Restored original hybrid_ocr_final.py, original v3(4), phases 1/2/4a/4b/4c,
+  and digit templates from the user's saved files. No OCR algorithm rewrite.
+- Linux desktop worker uses the running interpreter; Windows still uses conda.
+- requirements.txt and packages.txt added; model stack pinned to registration.
+- Project root layout restored for the frozen engine; original 10-folder
+  reference copies remain. Windows path comparisons now normalize separators
+  and project prefix, with exact hash sets, package versions and guard dates
+  unchanged. No hash or artifact checks were skipped.
+- Restored 124 missing frozen artifacts from the saved V3 Integration archive:
+  every restored byte hash matched the original registration. Required runtime
+  datasets and checkpoint manifests restored and dataset hashes verified.
+- Recovered the original diagnostic 62-column preprocessor from the saved
+  notebook audit via the project's own recovery script (no notebook execution,
+  no scaler/encoder refitting, no training). Exact original scaler parity
+  remains PENDING as it was in source; the notebook audit has rounded values.
+- Linux path normalization in non-registered runtime adapter/helpers does not
+  modify ranking/strategy/model logic. Original registered files are untouched.
+
+Actual tests on local Linux, Python 3.12, exact pinned package versions
+PASS: dependency resolver and actual installation.
+PASS: Streamlit AppTest on Trading Setup, Trade Journal, Settings (no exceptions).
+PASS: registered files 26/26 and model artifacts 127/127, including package
+      versions, exact hash set and original policy source/artifact checks.
+PASS: original model loading 3 ML + 10 DL (IntegratedEngine.load_models()).
+PASS: original GRU/LSTM checkpoint SHA-256 10/10 matches observed hashes.
+PASS: recovery of 48 numeric + 5 categorical source features -> 62 encoded
+      features, 64 lookback; 5/5 original synthetic preprocessing checks;
+      5/5 original feature function fingerprints verified.
+PASS: original frozen Entry, Stop and Cover GRU models, scalers, feature
+      order, probe registries and fit-only benchmarks at adapter initialization.
+PASS: full historical graph adapter synthetic BUY and SELL fixtures:
+      each returned its original direction, official_decision=None,
+      diagnostic_only=True, trade_authorized=False.
+PASS: graph adapter rejected decision timestamp at registration start.
+PASS: mobile and desktop OCR workers executed using Tesseract against
+      synthetic blank images, emitted fields and image fingerprints.
+      This is a runtime/contract test, NOT real chart recognition accuracy.
+
+Not verified:
+- No actual deployment to GitHub or Streamlit Community Cloud in this turn.
+- Live Delta API availability from Streamlit host, historical candle retrieval,
+  resource ceilings/concurrent users, real chart OCR accuracy and latency.
+- Exact parity of reconstructed rounded preprocessing with original fitted
+  object, and prospective evaluation/production inference remain unverified.
+- Streamlit may emit deprecation warnings for original UI use_container_width;
+  retained UI works now and is pinned to the tested version.
+- Cloud's available RAM may not suffice for the full TensorFlow graph plus
+  original data. Do not slim the registered artifacts or loosen checks.
+- Research journal is local SQLite; no authentication or durable cloud database.

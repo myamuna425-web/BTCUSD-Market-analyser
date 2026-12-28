@@ -1,0 +1,2421 @@
+
+
+# ============================================================
+# CELL 16C — DYNAMIC SETUP EXECUTION AND PROFITABILITY REPLAY
+# ============================================================
+# TRAIN ONLY
+# Original execution engine preserved
+# Dynamic cover extension
+# Geometry caching
+# Restart-safe signal checkpoints
+# No model training or production approval
+# ============================================================
+
+from pathlib import Path
+import hashlib
+import json
+import joblib
+import numpy as np
+import pandas as pd
+import time
+
+START_16C = time.perf_counter()
+
+print("=" * 75)
+print("CELL 16C — DYNAMIC SETUP EXECUTION AND PROFITABILITY REPLAY")
+print("=" * 75)
+
+
+# ============================================================
+# 01. RECOVER VERIFIED ARTIFACTS
+# ============================================================
+
+ROOT_16C = next(
+    (
+        p for p in [Path.cwd(), *Path.cwd().parents]
+        if (p / "BTCUSD_V3_Integration").is_dir()
+    ),
+    None
+)
+
+if ROOT_16C is None:
+    raise RuntimeError("V3 project root not found.")
+
+V3_16C = ROOT_16C / "BTCUSD_V3_Integration"
+CONFIG_16C = V3_16C / "06_Configuration"
+
+audit_16C = []
+
+
+def check_16C(name, condition):
+
+    passed = bool(condition)
+
+    audit_16C.append({
+        "Check": name,
+        "Passed": passed
+    })
+
+    if not passed:
+        raise RuntimeError(f"[FAIL] {name}")
+
+    print(f"[PASS] {name}")
+
+
+def sha256_16C(path):
+
+    h = hashlib.sha256()
+
+    with open(path, "rb") as f:
+
+        for block in iter(
+            lambda: f.read(1024 * 1024), b""
+        ):
+            h.update(block)
+
+    return h.hexdigest()
+
+
+def manifest_16C(cell):
+
+    path = (
+        CONFIG_16C
+        / f"Cell{cell}_Checkpoint_Manifest.json"
+    )
+
+    with open(path, encoding="utf-8") as f:
+        m = json.load(f)
+
+    if not m.get(f"Cell{cell}_Passed", False):
+        raise RuntimeError(
+            f"Cell {cell} has not passed."
+        )
+
+    return m
+
+
+def artifact_path_16C(m, filename):
+
+    matches = [
+        item for item in m["Artifacts"]
+        if Path(item["Path"]).name == filename
+    ]
+
+    if len(matches) != 1:
+        raise RuntimeError(
+            f"Artifact resolution failed: {filename}"
+        )
+
+    item = matches[0]
+    path = Path(item["Path"])
+
+    if not path.is_absolute():
+        path = ROOT_16C / path
+
+    if not path.is_file():
+        raise FileNotFoundError(path)
+
+    if sha256_16C(path) != item["SHA256"]:
+        raise RuntimeError(
+            f"Hash mismatch: {filename}"
+        )
+
+    return path
+
+
+m16B_16C = manifest_16C("16B")
+m08_16C = manifest_16C("08")
+m09A_16C = manifest_16C("09A")
+m14B_16C = manifest_16C("14B")
+
+candidate_path_16C = artifact_path_16C(
+    m16B_16C,
+    "V3_TRAIN_Dynamic_Candidate_Library.joblib"
+)
+
+window_path_16C = artifact_path_16C(
+    m08_16C,
+    "V3_TRAIN_Execution_Windows_LABEL_ONLY.joblib"
+)
+
+engine_path_16C = artifact_path_16C(
+    m09A_16C,
+    "V3_Verified_Replay_Functions.py"
+)
+
+constants_path_16C = artifact_path_16C(
+    m09A_16C,
+    "Cell09A_Replay_Constants.json"
+)
+
+reference_path_16C = artifact_path_16C(
+    m09A_16C,
+    "V3_TRAIN_Verified_Replay_Results.joblib"
+)
+
+ready_path_16C = artifact_path_16C(
+    m14B_16C,
+    "V3_TRAIN_Unified_DL_Ready.joblib"
+)
+
+candidates_16C = joblib.load(candidate_path_16C)
+windows_16C = joblib.load(window_path_16C)
+reference_16C = joblib.load(reference_path_16C)
+ready_16C = joblib.load(ready_path_16C)
+
+with open(constants_path_16C, encoding="utf-8") as f:
+    constants_16C = json.load(f)
+
+check_16C(
+    "Verified source artifacts recovered",
+    True
+)
+
+check_16C(
+    "All 478375 candidates recovered",
+    len(candidates_16C) == 478375
+)
+
+check_16C(
+    "All 637 situations recovered",
+    candidates_16C["Signal_ID"].nunique() == 637
+)
+
+check_16C(
+    "TRAIN partition only",
+    candidates_16C["Partition"].eq("TRAIN").all()
+)
+
+check_16C(
+    "Candidate identities unique",
+    candidates_16C["Candidate_ID"].is_unique
+)
+
+check_16C(
+    "Original risk cap preserved",
+    candidates_16C["Candidate_Risk_R"]
+    .le(1 + 1e-8).all()
+)
+
+check_16C(
+    "No additional trade rejection",
+    not candidates_16C[
+        "Additional_NO_TRADE_Gate"
+    ].any()
+)
+
+
+# ============================================================
+# 02. LOAD ORIGINAL EXECUTION ENGINE
+# ============================================================
+
+namespace_16C = {
+    "np": np,
+    "pd": pd,
+    **constants_16C
+}
+
+exec(
+    compile(
+        engine_path_16C.read_text(
+            encoding="utf-8"
+        ),
+        str(engine_path_16C),
+        "exec"
+    ),
+    namespace_16C
+)
+
+base_replay_16C = namespace_16C[
+    "replay_setup_137B"
+]
+
+base_portfolio_16C = namespace_16C[
+    "replay_portfolio_137B"
+]
+
+cost_function_16C = namespace_16C[
+    "estimated_execution_cost_137A"
+]
+
+check_16C(
+    "Original execution functions recovered",
+    callable(base_replay_16C)
+    and callable(base_portfolio_16C)
+    and callable(cost_function_16C)
+)
+
+SLIPPAGE_BPS_16C = 1.0
+COST_RATE_16C = 0.00069
+HORIZON_16C = 48
+
+
+# ============================================================
+# 03. VALIDATE LABEL-ONLY EXECUTION WINDOWS
+# ============================================================
+
+controls_16C = candidates_16C.loc[
+    candidates_16C["Is_Exact_Original_Control"]
+].copy()
+
+controls_16C = controls_16C.sort_values(
+    ["Decision_Time", "Signal_ID"]
+).reset_index(drop=True)
+
+check_16C(
+    "One original control per situation",
+    len(controls_16C) == 637
+    and controls_16C["Signal_ID"].is_unique
+)
+
+window_cache_16C = {}
+array_cache_16C = {}
+
+for row in controls_16C.to_dict("records"):
+
+    sid = row["Signal_ID"]
+
+    decision = pd.Timestamp(
+        row["Decision_Time"]
+    )
+
+    w = windows_16C[sid].copy()
+
+    w["Open_Time"] = pd.to_datetime(
+        w["Open_Time"], utc=True
+    )
+
+    w["Close_Time"] = pd.to_datetime(
+        w["Close_Time"], utc=True
+    )
+
+    w = w.sort_values("Open_Time")
+
+    deadline = decision + pd.Timedelta(
+        hours=12
+    )
+
+    expected = pd.date_range(
+        start=decision + pd.Timedelta(minutes=15),
+        periods=48,
+        freq="15min"
+    )
+
+    if (
+        len(w) != 48
+        or w["Open_Time"].min() != decision
+        or w["Close_Time"].max() != deadline
+        or not pd.DatetimeIndex(
+            w["Close_Time"]
+        ).equals(expected)
+    ):
+        raise RuntimeError(
+            f"Invalid execution window: {sid}"
+        )
+
+    if "Partition_Boundary" in row:
+
+        boundary = pd.Timestamp(
+            row["Partition_Boundary"]
+        )
+
+        if pd.notna(boundary) and deadline > boundary:
+
+            raise RuntimeError(
+                f"Partition boundary exceeded: {sid}"
+            )
+
+    w = w.rename(columns={
+        "Close_Time": "Decision_Time",
+        "Open": "open",
+        "High": "high",
+        "Low": "low",
+        "Close": "close",
+        "Volume": "volume"
+    })
+
+    w = w.reset_index(drop=True)
+
+    prices = w[
+        ["open", "high", "low", "close"]
+    ].to_numpy(dtype=float)
+
+    if not np.isfinite(prices).all():
+        raise RuntimeError(
+            f"Non-finite execution prices: {sid}"
+        )
+
+    window_cache_16C[sid] = w
+
+    array_cache_16C[sid] = {
+        "Prices": prices,
+        "Times": w["Decision_Time"].tolist()
+    }
+
+check_16C(
+    "All execution windows validated",
+    len(window_cache_16C) == 637
+)
+
+check_16C(
+    "Common 48-bar execution deadline preserved",
+    all(
+        len(w) == 48
+        for w in window_cache_16C.values()
+    )
+)
+
+
+# ============================================================
+# 04. ORIGINAL CONTROL PORTFOLIO PARITY
+# ============================================================
+
+def provider_16C(row):
+
+    if row["Partition"] != "TRAIN":
+        raise RuntimeError(
+            "Protected partition rejected."
+        )
+
+    return window_cache_16C[
+        row["Signal_ID"]
+    ].copy()
+
+
+control_inputs_16C = controls_16C.copy()
+
+control_inputs_16C["Arm"] = "ORIGINAL"
+
+control_portfolio_16C = base_portfolio_16C(
+    control_inputs_16C,
+    provider_16C,
+    slippage_bps=SLIPPAGE_BPS_16C
+)
+
+control_fills_16C = int(
+    control_portfolio_16C["Filled"].sum()
+)
+
+control_net_16C = float(
+    control_portfolio_16C["Net_R"].sum()
+)
+
+print("\n--- ORIGINAL CONTROL PARITY ---")
+print("Executions:", control_fills_16C)
+print("Net R:", round(control_net_16C, 6))
+
+check_16C(
+    "Original portfolio execution parity",
+    control_fills_16C == 254
+)
+
+check_16C(
+    "Original portfolio economic parity",
+    np.isclose(
+        control_net_16C,
+        -49.549328,
+        rtol=0,
+        atol=1e-6
+    )
+)
+
+
+# ============================================================
+# 05. DYNAMIC PROTECTIVE STOP CALCULATION
+# ============================================================
+
+def protective_price_16C(
+    direction,
+    fill_price,
+    lock_points,
+    cost_adjusted=True
+):
+
+    fill_price = float(fill_price)
+    lock_points = float(lock_points)
+
+    if direction not in ["BUY", "SELL"]:
+        raise ValueError("Invalid direction.")
+
+    if lock_points < 0:
+        raise ValueError("Negative profit lock.")
+
+    if not cost_adjusted:
+
+        return (
+            fill_price + lock_points
+            if direction == "BUY"
+            else fill_price - lock_points
+        )
+
+    c = COST_RATE_16C
+
+    # Solve for a desired net locked profit
+    # after entry and exit transaction costs.
+
+    if direction == "BUY":
+
+        return (
+            fill_price * (1 + c)
+            + lock_points
+        ) / (1 - c)
+
+    return (
+        fill_price * (1 - c)
+        - lock_points
+    ) / (1 + c)
+
+
+def scan_dynamic_cover_16C(
+    direction,
+    fill_price,
+    initial_stop,
+    target,
+    fill_bar,
+    base_exit_bar,
+    activation,
+    lock_points,
+    cost_adjusted,
+    prices,
+    times
+):
+
+    sign = 1.0 if direction == "BUY" else -1.0
+
+    result = {
+        "Cover_Activated": False,
+        "Cover_Activation_Time": pd.NaT,
+        "Cover_Active_From": pd.NaT,
+        "Protective_Stop": np.nan,
+        "Protection_Exit": False,
+        "Protection_Fallback": False,
+        "Protection_Exit_Price": np.nan,
+        "Protection_Exit_Bar": np.nan,
+        "Protection_Exit_Time": pd.NaT,
+        "Protection_Exit_Reason": None
+    }
+
+    protective = protective_price_16C(
+        direction,
+        fill_price,
+        lock_points,
+        cost_adjusted
+    )
+
+    if not (
+        np.isfinite(protective)
+        and protective > 0
+        and sign * (
+            protective - initial_stop
+        ) > 0
+        and sign * (
+            target - protective
+        ) > 0
+    ):
+
+        result["Protection_Fallback"] = True
+        return result
+
+    active = False
+
+    # fill_bar and base_exit_bar are one-based.
+    # Start after the entry candle.
+    #
+    # The original engine controls the entry candle.
+    # Cover cannot activate retrospectively.
+
+    for bar in range(
+        int(fill_bar) + 1,
+        int(base_exit_bar) + 1
+    ):
+
+        i = bar - 1
+
+        o, h, l, c = prices[i]
+        timestamp = times[i]
+
+        if active:
+
+            # Preserve opening target-gap precedence.
+            target_gap = (
+                o >= target
+                if direction == "BUY"
+                else o <= target
+            )
+
+            if target_gap:
+                return result
+
+            stop_gap = (
+                o <= protective
+                if direction == "BUY"
+                else o >= protective
+            )
+
+            stop_touch = (
+                l <= protective
+                if direction == "BUY"
+                else h >= protective
+            )
+
+            if stop_gap or stop_touch:
+
+                result.update({
+                    "Protection_Exit": True,
+
+                    "Protection_Exit_Price":
+                        float(o if stop_gap else protective),
+
+                    "Protection_Exit_Bar": bar,
+
+                    "Protection_Exit_Time": timestamp,
+
+                    "Protection_Exit_Reason":
+                        "PROTECTIVE_STOP_GAP"
+                        if stop_gap
+                        else "PROTECTIVE_STOP_TOUCH"
+                })
+
+                return result
+
+        # Do not activate cover on the candle
+        # where the original trade already exits.
+
+        if bar >= int(base_exit_bar):
+            break
+
+        if not active:
+
+            favorable_close = sign * (
+                c - fill_price
+            )
+
+            # Activation must also leave the
+            # protective stop behind current price.
+
+            valid_position = sign * (
+                c - protective
+            ) > 0
+
+            if (
+                favorable_close >= activation
+                and valid_position
+            ):
+
+                active = True
+
+                result.update({
+
+                    "Cover_Activated": True,
+
+                    "Cover_Activation_Time":
+                        timestamp,
+
+                    "Cover_Active_From":
+                        timestamp,
+
+                    "Protective_Stop":
+                        float(protective)
+                })
+
+    return result
+
+
+# ============================================================
+# 06. DYNAMIC COVER SYNTHETIC TESTS
+# ============================================================
+
+test_times_16C = list(
+    pd.date_range(
+        "2026-01-01 00:15",
+        periods=5,
+        freq="15min",
+        tz="UTC"
+    )
+)
+
+# BUY: activation on bar 2, exit on bar 3.
+
+buy_prices_16C = np.array([
+    [70000, 70080, 69980, 70020],
+    [70020, 70380, 70000, 70350],
+    [70350, 70400, 70050, 70100],
+    [70100, 70200, 69900, 70000],
+    [70000, 70100, 69600, 69700]
+], dtype=float)
+
+test_buy_16C = scan_dynamic_cover_16C(
+    "BUY",
+    70000,
+    69600,
+    71000,
+    1,
+    5,
+    300,
+    50,
+    True,
+    buy_prices_16C,
+    test_times_16C
+)
+
+check_16C(
+    "BUY cover activates after completed candle",
+    test_buy_16C["Cover_Activated"]
+    and test_buy_16C["Cover_Activation_Time"]
+    == test_times_16C[1]
+)
+
+check_16C(
+    "BUY protection effective next candle",
+    test_buy_16C["Protection_Exit"]
+    and test_buy_16C["Protection_Exit_Bar"] == 3
+)
+
+# SELL mirror test.
+
+sell_prices_16C = np.array([
+    [70000, 70020, 69920, 69980],
+    [69980, 70000, 69620, 69650],
+    [69650, 69950, 69600, 69900],
+    [69900, 70100, 69800, 70000],
+    [70000, 70400, 69900, 70300]
+], dtype=float)
+
+test_sell_16C = scan_dynamic_cover_16C(
+    "SELL",
+    70000,
+    70400,
+    69000,
+    1,
+    5,
+    300,
+    50,
+    True,
+    sell_prices_16C,
+    test_times_16C
+)
+
+check_16C(
+    "SELL dynamic protection",
+    test_sell_16C["Cover_Activated"]
+    and test_sell_16C["Protection_Exit"]
+    and test_sell_16C["Protection_Exit_Bar"] == 3
+)
+
+# Cost-adjusted lock calculations.
+
+for direction_16C in ["BUY", "SELL"]:
+
+    fill_16C = 70000.0
+
+    exit_16C = protective_price_16C(
+        direction_16C,
+        fill_16C,
+        50,
+        True
+    )
+
+    sign_16C = (
+        1 if direction_16C == "BUY" else -1
+    )
+
+    net_16C = (
+        sign_16C * (exit_16C - fill_16C)
+        - COST_RATE_16C * (
+            fill_16C + exit_16C
+        )
+    )
+
+    check_16C(
+        f"{direction_16C} cost-adjusted lock parity",
+        np.isclose(
+            net_16C, 50,
+            rtol=0,
+            atol=1e-8
+        )
+    )
+
+# No activation on entry candle.
+
+entry_only_16C = scan_dynamic_cover_16C(
+    "BUY",
+    70000,
+    69600,
+    71000,
+    1,
+    1,
+    10,
+    0,
+    True,
+    buy_prices_16C,
+    test_times_16C
+)
+
+check_16C(
+    "No entry-candle cover activation",
+    not entry_only_16C["Cover_Activated"]
+)
+
+# No activation on original exit candle.
+
+exit_only_16C = scan_dynamic_cover_16C(
+    "BUY",
+    70000,
+    69600,
+    71000,
+    1,
+    2,
+    300,
+    0,
+    True,
+    buy_prices_16C,
+    test_times_16C
+)
+
+check_16C(
+    "No activation on original exit candle",
+    not exit_only_16C["Cover_Activated"]
+)
+
+# Adverse opening gap.
+
+gap_prices_16C = buy_prices_16C.copy()
+
+gap_prices_16C[2] = [
+    69900, 70000, 69800, 69950
+]
+
+gap_test_16C = scan_dynamic_cover_16C(
+    "BUY",
+    70000,
+    69600,
+    71000,
+    1,
+    5,
+    300,
+    50,
+    True,
+    gap_prices_16C,
+    test_times_16C
+)
+
+check_16C(
+    "Protective stop adverse gap execution",
+    gap_test_16C["Protection_Exit"]
+    and gap_test_16C["Protection_Exit_Price"]
+    == 69900
+)
+
+# Opening target gap takes precedence.
+
+target_gap_prices_16C = buy_prices_16C.copy()
+
+target_gap_prices_16C[2] = [
+    71100, 71200, 70000, 70500
+]
+
+target_gap_test_16C = scan_dynamic_cover_16C(
+    "BUY",
+    70000,
+    69600,
+    71000,
+    1,
+    3,
+    300,
+    50,
+    True,
+    target_gap_prices_16C,
+    test_times_16C
+)
+
+check_16C(
+    "Opening target gap precedence preserved",
+    not target_gap_test_16C["Protection_Exit"]
+)
+
+# Invalid protection must fall back to original
+# execution, not reject the opportunity.
+
+fallback_test_16C = scan_dynamic_cover_16C(
+    "BUY",
+    70000,
+    69600,
+    70050,
+    1,
+    5,
+    20,
+    0,
+    True,
+    buy_prices_16C,
+    test_times_16C
+)
+
+check_16C(
+    "Invalid protection falls back safely",
+    fallback_test_16C["Protection_Fallback"]
+    and not fallback_test_16C["Protection_Exit"]
+)
+
+print("[PASS] Dynamic cover synthetic tests completed")
+
+
+# ============================================================
+# 07. APPLY DYNAMIC COVER TO CACHED EXECUTION
+# ============================================================
+
+def apply_cover_16C(row, base):
+
+    result = dict(base)
+
+    result.update({
+        "Cover_Activated": False,
+        "Cover_Activation_Time": pd.NaT,
+        "Cover_Active_From": pd.NaT,
+        "Protective_Stop": np.nan,
+        "Protection_Exit": False,
+        "Protection_Fallback": False,
+        "Protection_Exit_Price": np.nan,
+        "Protection_Exit_Bar": np.nan,
+        "Protection_Exit_Time": pd.NaT,
+        "Protection_Exit_Reason": None,
+
+        "Unmanaged_Outcome":
+            base["Outcome"],
+
+        "Unmanaged_Net_R":
+            float(base["Net_R"])
+    })
+
+    if (
+        not bool(row["Cover_Enabled"])
+        or not bool(base["Filled"])
+    ):
+        return result
+
+    sid = row["Signal_ID"]
+
+    direction = row["Original_Direction"]
+
+    fill = float(base["Fill_Price"])
+
+    stop = float(row["Candidate_Stop"])
+    target = float(row["Candidate_Target"])
+
+    arrays = array_cache_16C[sid]
+
+    protection = scan_dynamic_cover_16C(
+        direction=direction,
+        fill_price=fill,
+        initial_stop=stop,
+        target=target,
+        fill_bar=int(base["Fill_Bar"]),
+        base_exit_bar=int(base["Exit_Bar"]),
+        activation=float(
+            row["Cover_Activation_Points"]
+        ),
+        lock_points=float(
+            row["Cover_Lock_Points"]
+        ),
+        cost_adjusted=bool(
+            row["Cover_Cost_Adjusted_BE"]
+        ),
+        prices=arrays["Prices"],
+        times=arrays["Times"]
+    )
+
+    result.update(protection)
+
+    if not protection["Protection_Exit"]:
+        return result
+
+    exit_price = float(
+        protection["Protection_Exit_Price"]
+    )
+
+    sign = 1.0 if direction == "BUY" else -1.0
+
+    gross_points = sign * (
+        exit_price - fill
+    )
+
+    costs = cost_function_16C(
+        fill,
+        exit_price,
+        slippage_bps=SLIPPAGE_BPS_16C
+    )
+
+    total_cost = float(
+        costs["Total_Cost_Points"]
+    )
+
+    net_points = gross_points - total_cost
+
+    original_risk = float(
+        row["Original_Risk"]
+    )
+
+    result.update(costs)
+
+    result.update({
+
+        "Outcome": "PROTECTED_EXIT",
+
+        "Reason":
+            protection["Protection_Exit_Reason"],
+
+        "Exit_Price": exit_price,
+
+        "Exit_Time":
+            protection["Protection_Exit_Time"],
+
+        "Exit_Bar":
+            int(protection["Protection_Exit_Bar"]),
+
+        "Release_Time":
+            protection["Protection_Exit_Time"],
+
+        "Holding_Bars_Inclusive":
+            int(protection["Protection_Exit_Bar"])
+            - int(base["Fill_Bar"]) + 1,
+
+        "Gross_Points": gross_points,
+
+        "Net_Points": net_points,
+
+        "Gross_R":
+            gross_points / original_risk,
+
+        "Net_R":
+            net_points / original_risk,
+
+        "MFE_Points_Observed": np.nan,
+
+        "MAE_Points_Observed": np.nan,
+
+        "Excursion_Exact": False
+    })
+
+    return result
+
+
+# ============================================================
+# 08. RESTART-SAFE REPLAY DIRECTORY
+# ============================================================
+
+# Fingerprint includes input data, execution engine
+# and the new cover implementation.
+
+import inspect
+
+cover_source_16C = "\n\n".join([
+    inspect.getsource(protective_price_16C),
+    inspect.getsource(scan_dynamic_cover_16C),
+    inspect.getsource(apply_cover_16C)
+])
+
+fingerprint_16C = hashlib.sha256(
+    (
+        sha256_16C(candidate_path_16C)
+        + sha256_16C(window_path_16C)
+        + sha256_16C(engine_path_16C)
+        + sha256_16C(constants_path_16C)
+        + cover_source_16C
+        + str(SLIPPAGE_BPS_16C)
+        + str(COST_RATE_16C)
+    ).encode("utf-8")
+).hexdigest()[:24]
+
+RUN_16C = (
+    V3_16C
+    / "04_Results"
+    / "Dynamic_Setup_Execution_Replay"
+    / fingerprint_16C
+)
+
+SHARDS_16C = RUN_16C / "Signal_Shards"
+
+SHARDS_16C.mkdir(
+    parents=True,
+    exist_ok=True
+)
+
+progress_path_16C = RUN_16C / "Progress.json"
+
+
+def atomic_json_16C(obj, path):
+
+    temp = path.with_suffix(".tmp")
+
+    with open(temp, "w", encoding="utf-8") as f:
+
+        json.dump(
+            obj, f,
+            indent=2,
+            default=str
+        )
+
+    temp.replace(path)
+
+
+if progress_path_16C.exists():
+
+    with open(
+        progress_path_16C,
+        encoding="utf-8"
+    ) as f:
+
+        progress_16C = json.load(f)
+
+    if (
+        progress_16C["Fingerprint"]
+        != fingerprint_16C
+    ):
+        raise RuntimeError(
+            "Replay fingerprint mismatch."
+        )
+
+else:
+
+    progress_16C = {
+        "Fingerprint": fingerprint_16C,
+        "Completed": {},
+        "Finalized": False
+    }
+
+    atomic_json_16C(
+        progress_16C,
+        progress_path_16C
+    )
+
+print("\n--- REPLAY CHECKPOINT ---")
+print("Run:", RUN_16C)
+print(
+    "Previously completed situations:",
+    len(progress_16C["Completed"])
+)
+
+
+# ============================================================
+# 09. UNIQUE GEOMETRY REPLAY
+# ============================================================
+
+def replay_geometry_16C(row):
+
+    return base_replay_16C(
+        direction=row["Original_Direction"],
+
+        entry=float(row["Candidate_Entry"]),
+
+        stop=float(row["Candidate_Stop"]),
+
+        target=float(row["Candidate_Target"]),
+
+        original_risk=float(
+            row["Original_Risk"]
+        ),
+
+        validity_bars=int(
+            row["Replay_Validity_Bars"]
+        ),
+
+        decision_time=pd.Timestamp(
+            row["Decision_Time"]
+        ),
+
+        candles=window_cache_16C[
+            row["Signal_ID"]
+        ],
+
+        slippage_bps=SLIPPAGE_BPS_16C
+    )
+
+
+def replay_signal_16C(frame):
+
+    geometry_cache = {}
+    output = []
+
+    for row in frame.to_dict("records"):
+
+        key = (
+            float(row["Candidate_Entry"]),
+            float(row["Candidate_Stop"]),
+            float(row["Candidate_Target"]),
+            int(row["Replay_Validity_Bars"])
+        )
+
+        if key not in geometry_cache:
+
+            geometry_cache[key] = (
+                replay_geometry_16C(row)
+            )
+
+        base = geometry_cache[key]
+
+        result = apply_cover_16C(
+            row,
+            base
+        )
+
+        result.update({
+
+            "Signal_ID": row["Signal_ID"],
+
+            "Candidate_ID": row["Candidate_ID"],
+
+            "Partition": row["Partition"],
+
+            "Strategy": row["Strategy"],
+
+            "Original_Direction":
+                row["Original_Direction"],
+
+            "Is_Exact_Original_Control":
+                row["Is_Exact_Original_Control"],
+
+            "Candidate_Entry":
+                row["Candidate_Entry"],
+
+            "Candidate_Stop":
+                row["Candidate_Stop"],
+
+            "Candidate_Target":
+                row["Candidate_Target"],
+
+            "Candidate_Risk_Points":
+                row["Candidate_Risk_Points"],
+
+            "Candidate_Reward_Points":
+                row["Candidate_Reward_Points"],
+
+            "Candidate_Gross_RR":
+                row["Candidate_Gross_RR"],
+
+            "Entry_Method":
+                row["Entry_Method"],
+
+            "Stop_Method":
+                row["Stop_Method"],
+
+            "Target_Method":
+                row["Target_Method"],
+
+            "Cover_Method":
+                row["Cover_Method"],
+
+            "Cover_Enabled":
+                row["Cover_Enabled"],
+
+            "Cover_Activation_Points":
+                row["Cover_Activation_Points"],
+
+            "Cover_Lock_Points":
+                row["Cover_Lock_Points"],
+
+            "Cover_Cost_Adjusted_BE":
+                row["Cover_Cost_Adjusted_BE"],
+
+            "Entry_Improvement_Points":
+                row["Entry_Improvement_Points"],
+
+            "Label_Maturity_Time":
+                pd.Timestamp(row["Decision_Time"])
+                + pd.Timedelta(hours=12),
+
+            "Label_Only": True,
+
+            "Funding_Verified": False,
+
+            "Mark_Trigger_Verified": False
+        })
+
+        output.append(result)
+
+    result_df = pd.DataFrame(output)
+
+    if len(result_df) != len(frame):
+
+        raise RuntimeError(
+            "Incomplete signal replay."
+        )
+
+    if not result_df["Candidate_ID"].is_unique:
+
+        raise RuntimeError(
+            "Duplicate replay candidate."
+        )
+
+    return result_df, len(geometry_cache)
+
+
+# ============================================================
+# 10. EXECUTE AND CHECKPOINT EVERY SITUATION
+# ============================================================
+
+replay_start_16C = time.perf_counter()
+
+groups_16C = candidates_16C.groupby(
+    "Signal_ID",
+    sort=False
+)
+
+total_signals_16C = len(groups_16C)
+
+for number_16C, (sid_16C, frame_16C) in enumerate(
+    groups_16C,
+    start=1
+):
+
+    key_16C = str(sid_16C)
+
+    filename_16C = (
+        hashlib.sha256(
+            key_16C.encode("utf-8")
+        ).hexdigest()[:24]
+        + ".joblib"
+    )
+
+    shard_path_16C = SHARDS_16C / filename_16C
+
+    previous_16C = progress_16C[
+        "Completed"
+    ].get(key_16C)
+
+    if previous_16C is not None:
+
+        valid_shard_16C = (
+            shard_path_16C.exists()
+            and previous_16C["Rows"]
+            == len(frame_16C)
+            and sha256_16C(shard_path_16C)
+            == previous_16C["SHA256"]
+        )
+
+        if valid_shard_16C:
+            continue
+
+        print(
+            "Rebuilding invalid checkpoint:",
+            key_16C
+        )
+
+    outcomes_16C, geometries_16C = (
+        replay_signal_16C(frame_16C)
+    )
+
+    temp_16C = shard_path_16C.with_suffix(
+        ".tmp"
+    )
+
+    joblib.dump(
+        outcomes_16C,
+        temp_16C,
+        compress=3
+    )
+
+    temp_16C.replace(shard_path_16C)
+
+    progress_16C["Completed"][key_16C] = {
+
+        "File": filename_16C,
+
+        "Rows": int(len(outcomes_16C)),
+
+        "Unique_Geometries":
+            int(geometries_16C),
+
+        "SHA256":
+            sha256_16C(shard_path_16C)
+    }
+
+    atomic_json_16C(
+        progress_16C,
+        progress_path_16C
+    )
+
+    if (
+        number_16C % 25 == 0
+        or number_16C == total_signals_16C
+    ):
+
+        completed_16C = len(
+            progress_16C["Completed"]
+        )
+
+        rows_done_16C = sum(
+            x["Rows"]
+            for x in progress_16C[
+                "Completed"
+            ].values()
+        )
+
+        elapsed_16C = (
+            time.perf_counter()
+            - replay_start_16C
+        )
+
+        print(
+            f"Completed "
+            f"{completed_16C}/{total_signals_16C}"
+            f" | Candidates: {rows_done_16C:,}"
+            f" | Runtime: {elapsed_16C:.1f}s"
+        )
+
+check_16C(
+    "All signal replay checkpoints completed",
+    len(progress_16C["Completed"]) == 637
+)
+
+unique_geometries_16C = sum(
+    item["Unique_Geometries"]
+    for item in progress_16C[
+        "Completed"
+    ].values()
+)
+
+print("\nUnique geometry replays:", unique_geometries_16C)
+
+print(
+    "Geometry cache reuse:",
+    len(candidates_16C) - unique_geometries_16C
+)
+
+
+# ============================================================
+# 11. COMBINE REPLAY OUTCOMES
+# ============================================================
+
+outcome_frames_16C = []
+
+for sid_16C, item_16C in (
+    progress_16C["Completed"].items()
+):
+
+    path_16C = SHARDS_16C / item_16C["File"]
+
+    if (
+        sha256_16C(path_16C)
+        != item_16C["SHA256"]
+    ):
+
+        raise RuntimeError(
+            f"Corrupt replay shard: {sid_16C}"
+        )
+
+    outcome_frames_16C.append(
+        joblib.load(path_16C)
+    )
+
+replay_16C = pd.concat(
+    outcome_frames_16C,
+    ignore_index=True
+)
+
+del outcome_frames_16C
+
+check_16C(
+    "Complete candidate outcome population",
+    len(replay_16C) == len(candidates_16C)
+)
+
+check_16C(
+    "Candidate replay identities reconciled",
+    replay_16C["Candidate_ID"].is_unique
+    and set(replay_16C["Candidate_ID"])
+    == set(candidates_16C["Candidate_ID"])
+)
+
+check_16C(
+    "Finite economic outcomes",
+    np.isfinite(
+        replay_16C[
+            [
+                "Gross_R",
+                "Net_R",
+                "Gross_Points",
+                "Net_Points",
+                "Total_Cost_Points"
+            ]
+        ].to_numpy(float)
+    ).all()
+)
+
+check_16C(
+    "Unfilled candidates have zero net return",
+    np.allclose(
+        replay_16C.loc[
+            ~replay_16C["Filled"].astype(bool),
+            "Net_R"
+        ],
+        0
+    )
+)
+
+check_16C(
+    "Execution costs reconciled",
+    np.allclose(
+        replay_16C["Gross_Points"]
+        - replay_16C["Total_Cost_Points"],
+        replay_16C["Net_Points"],
+        rtol=0,
+        atol=1e-7
+    )
+)
+
+check_16C(
+    "No negative transaction costs",
+    replay_16C["Total_Cost_Points"]
+    .ge(0).all()
+)
+
+protected_16C = replay_16C.loc[
+    replay_16C["Protection_Exit"].astype(bool)
+]
+
+check_16C(
+    "Protected exits follow activation",
+    (
+        pd.to_datetime(
+            protected_16C["Protection_Exit_Time"],
+            utc=True
+        )
+        >
+        pd.to_datetime(
+            protected_16C["Cover_Activation_Time"],
+            utc=True
+        )
+    ).all()
+)
+
+
+# ============================================================
+# 12. BUILD DL ECONOMIC LEARNING LABELS
+# ============================================================
+
+original_isolated_16C = replay_16C.loc[
+    replay_16C["Is_Exact_Original_Control"]
+].copy()
+
+check_16C(
+    "Original isolated controls recovered",
+    len(original_isolated_16C) == 637
+)
+
+original_lookup_16C = (
+    original_isolated_16C[
+        [
+            "Signal_ID",
+            "Filled",
+            "Outcome",
+            "Net_R",
+            "Net_Points"
+        ]
+    ]
+    .rename(columns={
+
+        "Filled": "Original_Filled",
+
+        "Outcome": "Original_Outcome",
+
+        "Net_R": "Original_Net_R",
+
+        "Net_Points": "Original_Net_Points"
+    })
+)
+
+labels_16C = replay_16C[
+    [
+        "Signal_ID",
+        "Candidate_ID",
+        "Decision_Time",
+        "Partition",
+        "Strategy",
+        "Filled",
+        "Outcome",
+        "Net_R",
+        "Net_Points",
+        "Cover_Activated",
+        "Protection_Exit",
+        "Unmanaged_Net_R",
+        "Label_Maturity_Time"
+    ]
+].copy()
+
+labels_16C = labels_16C.merge(
+    original_lookup_16C,
+    on="Signal_ID",
+    how="left",
+    validate="many_to_one"
+)
+
+labels_16C["Y_Fill"] = (
+    labels_16C["Filled"].astype("int8")
+)
+
+labels_16C["Y_Stop"] = (
+    labels_16C["Outcome"].eq("STOP")
+    .astype("int8")
+)
+
+labels_16C["Y_Target"] = (
+    labels_16C["Outcome"].eq("TARGET")
+    .astype("int8")
+)
+
+labels_16C["Y_Protected_Exit"] = (
+    labels_16C["Protection_Exit"]
+    .astype("int8")
+)
+
+labels_16C["Y_Net_R"] = (
+    labels_16C["Net_R"]
+)
+
+labels_16C["Y_Net_Points"] = (
+    labels_16C["Net_Points"]
+)
+
+labels_16C["Y_Net_Winner"] = (
+    labels_16C["Net_R"].gt(0)
+    .astype("int8")
+)
+
+labels_16C["Y_Net_300_Plus"] = (
+    labels_16C["Net_Points"].ge(300)
+    .astype("int8")
+)
+
+labels_16C["Y_Net_Improvement"] = (
+    labels_16C["Net_R"]
+    - labels_16C["Original_Net_R"]
+)
+
+labels_16C["Y_Lost_Original_Fill"] = (
+    labels_16C["Original_Filled"].astype(bool)
+    & ~labels_16C["Filled"].astype(bool)
+).astype("int8")
+
+labels_16C["Y_Lost_Original_Winner"] = (
+    labels_16C["Original_Net_R"].gt(0)
+    & labels_16C["Net_R"].le(0)
+).astype("int8")
+
+labels_16C["Y_Stop_To_Winner"] = (
+    labels_16C["Original_Outcome"].eq("STOP")
+    & labels_16C["Net_R"].gt(0)
+).astype("int8")
+
+labels_16C["Y_Cover_Improvement"] = (
+    labels_16C["Net_R"]
+    - labels_16C["Unmanaged_Net_R"]
+)
+
+labels_16C["Y_Conditional_Net_R"] = (
+    np.where(
+        labels_16C["Filled"],
+        labels_16C["Net_R"],
+        0.0
+    )
+)
+
+labels_16C["Y_Conditional_Mask"] = (
+    labels_16C["Filled"].astype("int8")
+)
+
+labels_16C["Label_Only"] = True
+
+check_16C(
+    "Complete economic learning labels",
+    len(labels_16C) == 478375
+    and labels_16C["Candidate_ID"].is_unique
+)
+
+check_16C(
+    "Twelve-hour label maturity preserved",
+    (
+        pd.to_datetime(
+            labels_16C["Label_Maturity_Time"],
+            utc=True
+        )
+        -
+        pd.to_datetime(
+            labels_16C["Decision_Time"],
+            utc=True
+        )
+    ).eq(pd.Timedelta(hours=12)).all()
+)
+
+
+# ============================================================
+# 13. PROFITABILITY AND CORRECTION DIAGNOSTICS
+# ============================================================
+
+dynamic_replay_16C = replay_16C.loc[
+    ~replay_16C["Is_Exact_Original_Control"]
+]
+
+dynamic_labels_16C = labels_16C.loc[
+    labels_16C["Candidate_ID"].isin(
+        dynamic_replay_16C["Candidate_ID"]
+    )
+]
+
+strategy_summary_16C = (
+    dynamic_labels_16C.groupby("Strategy")
+    .agg(
+
+        Situations=("Signal_ID", "nunique"),
+
+        Candidates=("Candidate_ID", "size"),
+
+        Executed_Candidates=("Y_Fill", "sum"),
+
+        Profitable_Candidates=(
+            "Y_Net_Winner", "sum"
+        ),
+
+        Mean_Net_R=("Y_Net_R", "mean"),
+
+        Net_300_Plus=(
+            "Y_Net_300_Plus", "sum"
+        ),
+
+        Stop_To_Winner_Candidates=(
+            "Y_Stop_To_Winner", "sum"
+        )
+    )
+    .reset_index()
+)
+
+strategy_summary_16C[
+    "Candidate_Fill_Pct"
+] = (
+    100
+    * strategy_summary_16C[
+        "Executed_Candidates"
+    ]
+    / strategy_summary_16C["Candidates"]
+)
+
+print("\n--- STRATEGY-WISE ECONOMIC EVIDENCE ---")
+
+print(
+    strategy_summary_16C
+    .round(4)
+    .to_string(index=False)
+)
+
+# Candidate counts are not independent trades.
+# Aggregate at signal level for learning capacity.
+
+signal_capacity_16C = (
+    dynamic_labels_16C.groupby("Signal_ID")
+    .agg(
+
+        Dynamic_Candidates=(
+            "Candidate_ID", "size"
+        ),
+
+        Profitable_Alternatives=(
+            "Y_Net_Winner", "sum"
+        ),
+
+        Best_Dynamic_Net_R=(
+            "Y_Net_R", "max"
+        ),
+
+        Best_Dynamic_Net_Points=(
+            "Y_Net_Points", "max"
+        ),
+
+        Stop_Correction_Available=(
+            "Y_Stop_To_Winner", "max"
+        ),
+
+        Original_Filled=(
+            "Original_Filled", "first"
+        ),
+
+        Original_Outcome=(
+            "Original_Outcome", "first"
+        ),
+
+        Original_Net_R=(
+            "Original_Net_R", "first"
+        ),
+
+        Strategy=("Strategy", "first")
+    )
+    .reset_index()
+)
+
+signal_capacity_16C[
+    "Profitable_Alternative_Available"
+] = (
+    signal_capacity_16C[
+        "Profitable_Alternatives"
+    ].gt(0)
+)
+
+signal_capacity_16C[
+    "Improvement_Available"
+] = (
+    signal_capacity_16C[
+        "Best_Dynamic_Net_R"
+    ]
+    >
+    signal_capacity_16C[
+        "Original_Net_R"
+    ]
+)
+
+signal_capacity_16C[
+    "Hindsight_Best_Including_Original"
+] = np.maximum(
+    signal_capacity_16C[
+        "Best_Dynamic_Net_R"
+    ],
+    signal_capacity_16C[
+        "Original_Net_R"
+    ]
+)
+
+capacity_summary_16C = (
+    signal_capacity_16C.groupby("Strategy")
+    .agg(
+
+        Situations=("Signal_ID", "size"),
+
+        Profitable_Alternative_Situations=(
+            "Profitable_Alternative_Available",
+            "sum"
+        ),
+
+        Improvement_Available_Situations=(
+            "Improvement_Available", "sum"
+        ),
+
+        Correctable_Original_Stops=(
+            "Stop_Correction_Available", "sum"
+        ),
+
+        Original_Isolated_Net_R=(
+            "Original_Net_R", "sum"
+        ),
+
+        Hindsight_Best_Isolated_Net_R=(
+            "Hindsight_Best_Including_Original",
+            "sum"
+        )
+    )
+    .reset_index()
+)
+
+print("\n--- SIGNAL-LEVEL LEARNING CAPACITY ---")
+
+print(
+    capacity_summary_16C
+    .round(4)
+    .to_string(index=False)
+)
+
+
+# ============================================================
+# 14. DYNAMIC COVER EFFECTIVENESS
+# ============================================================
+
+cover_evidence_16C = (
+    dynamic_replay_16C.loc[
+        dynamic_replay_16C["Cover_Enabled"]
+        & dynamic_replay_16C["Filled"]
+    ].copy()
+)
+
+cover_evidence_16C["Cover_Improvement_R"] = (
+    cover_evidence_16C["Net_R"]
+    - cover_evidence_16C["Unmanaged_Net_R"]
+)
+
+cover_evidence_16C["Improved"] = (
+    cover_evidence_16C[
+        "Cover_Improvement_R"
+    ].gt(1e-10)
+)
+
+cover_evidence_16C["Worsened"] = (
+    cover_evidence_16C[
+        "Cover_Improvement_R"
+    ].lt(-1e-10)
+)
+
+cover_summary_16C = (
+    cover_evidence_16C.groupby("Cover_Method")
+    .agg(
+
+        Executed_Candidates=(
+            "Candidate_ID", "size"
+        ),
+
+        Activations=(
+            "Cover_Activated", "sum"
+        ),
+
+        Protected_Exits=(
+            "Protection_Exit", "sum"
+        ),
+
+        Improved=("Improved", "sum"),
+
+        Worsened=("Worsened", "sum"),
+
+        Mean_Improvement_R=(
+            "Cover_Improvement_R", "mean"
+        )
+    )
+    .reset_index()
+)
+
+print("\n--- DYNAMIC COVER EFFECTIVENESS ---")
+
+print(
+    cover_summary_16C
+    .round(5)
+    .to_string(index=False)
+)
+
+
+# ============================================================
+# 15. CHRONOLOGICAL FOLD LEARNING CAPACITY
+# ============================================================
+
+signal_index_16C = (
+    ready_16C["Signal_Index"]
+    .reset_index(drop=True)
+)
+
+fold_rows_16C = []
+
+for fold_16C in ready_16C["Folds"]:
+
+    fold_number_16C = int(
+        fold_16C["Fold"]
+    )
+
+    for population_16C, index_name_16C in [
+
+        ("FIT", "Fit_Indices"),
+
+        ("EARLY_STOP", "Early_Stop_Indices"),
+
+        ("EVALUATION", "Evaluation_Indices")
+    ]:
+
+        indices_16C = np.asarray(
+            fold_16C[index_name_16C],
+            dtype=int
+        )
+
+        ids_16C = set(
+            signal_index_16C.iloc[
+                indices_16C
+            ]["Signal_ID"]
+        )
+
+        subset_16C = signal_capacity_16C.loc[
+            signal_capacity_16C[
+                "Signal_ID"
+            ].isin(ids_16C)
+        ]
+
+        fold_rows_16C.append({
+
+            "Fold": fold_number_16C,
+
+            "Population": population_16C,
+
+            "Situations": len(subset_16C),
+
+            "Profitable_Alternative_Available":
+                int(
+                    subset_16C[
+                        "Profitable_Alternative_Available"
+                    ].sum()
+                ),
+
+            "Correctable_Original_Stops":
+                int(
+                    subset_16C[
+                        "Stop_Correction_Available"
+                    ].sum()
+                ),
+
+            "Original_Isolated_Net_R":
+                float(
+                    subset_16C[
+                        "Original_Net_R"
+                    ].sum()
+                ),
+
+            "Hindsight_Best_Isolated_Net_R":
+                float(
+                    subset_16C[
+                        "Hindsight_Best_Including_Original"
+                    ].sum()
+                ),
+
+            "Diagnostic_Only": True,
+
+            "Selection_Authorized": False
+        })
+
+fold_capacity_16C = pd.DataFrame(
+    fold_rows_16C
+)
+
+print("\n--- CHRONOLOGICAL LEARNING CAPACITY ---")
+
+print(
+    fold_capacity_16C
+    .round(4)
+    .to_string(index=False)
+)
+
+# These are diagnostic hindsight outcomes.
+# They are NOT deployable model performance.
+# No setup is selected using these outcomes.
+
+
+# ============================================================
+# 16. FINAL ECONOMIC TAKEAWAY
+# ============================================================
+
+original_stops_16C = int(
+    original_isolated_16C[
+        "Outcome"
+    ].eq("STOP").sum()
+)
+
+correctable_stops_16C = int(
+    signal_capacity_16C[
+        "Stop_Correction_Available"
+    ].sum()
+)
+
+profitable_situations_16C = int(
+    signal_capacity_16C[
+        "Profitable_Alternative_Available"
+    ].sum()
+)
+
+takeaway_16C = {
+
+    "Original_Situations": 637,
+
+    "Total_Candidates":
+        int(len(replay_16C)),
+
+    "Dynamic_Candidates":
+        int(len(dynamic_replay_16C)),
+
+    "Unique_Geometry_Replays":
+        int(unique_geometries_16C),
+
+    "Original_Portfolio_Executions":
+        control_fills_16C,
+
+    "Original_Portfolio_Net_R":
+        control_net_16C,
+
+    "Original_Isolated_Stop_Hits":
+        original_stops_16C,
+
+    "Correctable_Original_Isolated_Stops":
+        correctable_stops_16C,
+
+    "Situations_With_Profitable_Alternative":
+        profitable_situations_16C,
+
+    "Original_Isolated_Net_R":
+        float(
+            original_isolated_16C[
+                "Net_R"
+            ].sum()
+        ),
+
+    "Hindsight_Best_Isolated_Net_R":
+        float(
+            signal_capacity_16C[
+                "Hindsight_Best_Including_Original"
+            ].sum()
+        ),
+
+    "Dynamic_Cover_Exits":
+        int(
+            replay_16C[
+                "Protection_Exit"
+            ].sum()
+        ),
+
+    "Hindsight_Diagnostics_Only": True,
+
+    "New_DL_Training_Performed": False,
+
+    "Original_ML_Modified": False,
+
+    "Original_DL_Modified": False,
+
+    "Additional_NO_TRADE_Gate": False,
+
+    "Dynamic_Portfolio_Profitability_Verified":
+        False,
+
+    "Funding_Verified": False,
+
+    "Mark_Trigger_Verified": False,
+
+    "Economic_Approval": False,
+
+    "Production_Integration_Authorized": False
+}
+
+print("\n--- ECONOMIC LEARNING TAKEAWAY ---")
+
+for key_16C, value_16C in takeaway_16C.items():
+
+    print(f"{key_16C}: {value_16C}")
+
+
+# ============================================================
+# 17. SAVE ALL ARTIFACTS
+# ============================================================
+
+saved_16C = []
+
+
+def save_joblib_16C(obj, filename):
+
+    path = RUN_16C / filename
+
+    temp = path.with_suffix(".tmp")
+
+    joblib.dump(
+        obj, temp,
+        compress=3
+    )
+
+    temp.replace(path)
+
+    saved_16C.append(path)
+
+    return path
+
+
+def save_csv_16C(df, filename):
+
+    path = RUN_16C / filename
+
+    df.to_csv(path, index=False)
+
+    saved_16C.append(path)
+
+    return path
+
+
+def save_json_16C(obj, filename):
+
+    path = RUN_16C / filename
+
+    atomic_json_16C(obj, path)
+
+    saved_16C.append(path)
+
+    return path
+
+
+save_joblib_16C(
+    replay_16C,
+    "V3_TRAIN_Dynamic_Isolated_Outcomes.joblib"
+)
+
+save_joblib_16C(
+    labels_16C,
+    "V3_TRAIN_Dynamic_Economic_Labels.joblib"
+)
+
+save_joblib_16C(
+    signal_capacity_16C,
+    "V3_TRAIN_Dynamic_Signal_Capacity.joblib"
+)
+
+save_joblib_16C(
+    control_portfolio_16C,
+    "V3_TRAIN_Dynamic_Original_Portfolio.joblib"
+)
+
+save_csv_16C(
+    strategy_summary_16C,
+    "Strategy_Economic_Evidence.csv"
+)
+
+save_csv_16C(
+    capacity_summary_16C,
+    "Signal_Level_Learning_Capacity.csv"
+)
+
+save_csv_16C(
+    cover_summary_16C,
+    "Dynamic_Cover_Effectiveness.csv"
+)
+
+save_csv_16C(
+    fold_capacity_16C,
+    "Chronological_Learning_Capacity.csv"
+)
+
+save_csv_16C(
+    pd.DataFrame(audit_16C),
+    "Replay_Validation.csv"
+)
+
+save_json_16C(
+    takeaway_16C,
+    "Economic_Takeaway.json"
+)
+
+contract_16C = {
+
+    "Partition": "TRAIN",
+
+    "Execution_Horizon_Bars": 48,
+
+    "Embargo_Hours": 12,
+
+    "Original_Engine_SHA256":
+        sha256_16C(engine_path_16C),
+
+    "Replay_Fingerprint":
+        fingerprint_16C,
+
+    "Taker_Fee_Per_Side": 0.0005,
+
+    "GST_On_Fee": 0.18,
+
+    "Slippage_BPS_Per_Side": 1,
+
+    "Cost_Rate_Per_Side":
+        COST_RATE_16C,
+
+    "Dynamic_Cover": True,
+
+    "Cover_Activation_On_Completed_Candle":
+        True,
+
+    "Cover_Active_From_Next_Bar":
+        True,
+
+    "Entry_Bar_Cover_Prohibited":
+        True,
+
+    "Opening_Target_Gap_Precedence":
+        True,
+
+    "Intrabar_Protective_Stop_Precedence":
+        True,
+
+    "Invalid_Protection_Fallback":
+        True,
+
+    "Original_Risk_Denominator":
+        True,
+
+    "Labels_Are_Future_Outcomes":
+        True,
+
+    "Future_Outcomes_Allowed_As_Features":
+        False,
+
+    "Portfolio_Overlap_Must_Be_Replayed":
+        True,
+
+    "Economic_Approval": False
+}
+
+save_json_16C(
+    contract_16C,
+    "Dynamic_Replay_Research_Contract.json"
+)
+
+source_path_16C = (
+    RUN_16C
+    / "Dynamic_Cover_Execution_Functions.py"
+)
+
+source_path_16C.write_text(
+    cover_source_16C,
+    encoding="utf-8"
+)
+
+saved_16C.append(source_path_16C)
+
+progress_16C["Finalized"] = True
+
+atomic_json_16C(
+    progress_16C,
+    progress_path_16C
+)
+
+saved_16C.append(progress_path_16C)
+
+
+# ============================================================
+# 18. FINAL CHECKPOINT
+# ============================================================
+
+manifest_output_16C = {
+
+    "Cell16C_Passed": True,
+
+    "Partition": "TRAIN",
+
+    "Stage": 5,
+
+    "Total_Stages": 8,
+
+    "Run_Directory": str(
+        RUN_16C.relative_to(ROOT_16C)
+    ),
+
+    "Original_Opportunities": 637,
+
+    "Original_Strategies": 5,
+
+    "Candidate_Outcomes":
+        int(len(replay_16C)),
+
+    "Learning_Label_Rows":
+        int(len(labels_16C)),
+
+    "Dynamic_Execution_Replay_Completed":
+        True,
+
+    "Original_Control_Parity":
+        True,
+
+    "Dynamic_Cover_Synthetic_Tests_Passed":
+        True,
+
+    "New_DL_Training_Performed":
+        False,
+
+    "Original_ML_Modified":
+        False,
+
+    "Original_DL_Modified":
+        False,
+
+    "Additional_NO_TRADE_Gate":
+        False,
+
+    "Development_Objective_Achieved":
+        False,
+
+    "Economic_Approval":
+        False,
+
+    "Production_Integration_Authorized":
+        False,
+
+    "Economic_Diagnostics":
+        takeaway_16C,
+
+    "Artifacts": [
+
+        {
+            "Path": str(
+                p.relative_to(ROOT_16C)
+            ),
+
+            "SHA256": sha256_16C(p)
+        }
+
+        for p in saved_16C
+    ]
+}
+
+atomic_json_16C(
+    manifest_output_16C,
+    CONFIG_16C
+    / "Cell16C_Checkpoint_Manifest.json"
+)
+
+
+# ============================================================
+# 19. FINAL RESULT
+# ============================================================
+
+runtime_16C = (
+    time.perf_counter() - START_16C
+)
+
+print("\n" + "=" * 75)
+print("CELL 16C — FINAL RESULT")
+print("=" * 75)
+
+print("Technical execution: PASSED")
+
+print(
+    "Validation checks:",
+    f"{sum(x['Passed'] for x in audit_16C)}"
+    f"/{len(audit_16C)}"
+)
+
+print("Original situations: 637")
+
+print(
+    "Candidate outcomes:",
+    f"{len(replay_16C):,}"
+)
+
+print(
+    "Unique geometry replays:",
+    f"{unique_geometries_16C:,}"
+)
+
+print(
+    "Economic learning labels:",
+    f"{len(labels_16C):,}"
+)
+
+print(
+    "Profitable alternative situations:",
+    profitable_situations_16C
+)
+
+print(
+    "Original isolated SL hits:",
+    original_stops_16C
+)
+
+print(
+    "Potentially correctable SL hits:",
+    correctable_stops_16C
+)
+
+print("Dynamic cover: EVALUATED")
+print("Original execution parity: PASSED")
+print("Original models modified: NO")
+print("Additional NO_TRADE filters: NO")
+print("New DL training: NO")
+print("Deployable profitability: NOT VERIFIED")
+print("Artifacts saved:", len(saved_16C))
+
+print(
+    f"Runtime: {runtime_16C:.2f} seconds"
+)
+
+print(
+    "\nNEXT: Cell 16D — "
+    "DL Dynamic Setup Optimization Learning."
+)
+
+print("=" * 75)

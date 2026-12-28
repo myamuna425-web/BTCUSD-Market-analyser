@@ -1,0 +1,9 @@
+# BTCUSD Research App V3 — ocr_engine (Python 3.11)
+# Tesseract executable and English language data must be installed separately.
+numpy==2.3.5
+opencv-python==5.1.0.95
+Pillow==13.0.0
+pytesseract==0.3.13
+paddlepaddle==3.0.0
+paddleocr==3.0.3
+paddlex[ocr]==3.0.3

@@ -1,0 +1,17 @@
+BTCUSD V10 OCR candidate - local launch
+
+This package launches btcusd_research_app_v10_ocr_candidate.py, the later copy from 07_BTCUSD_Research_App in the organized project.
+
+QUICK START
+1. Install Python 3.11 for Windows.
+2. Double-click launch.bat. It creates .venv and installs requirements-launch.txt on first run.
+3. Keep the command window open while the app runs.
+
+The package includes the 05_ML_Training_And_Models and selected 09_DL_Entry_Optimization model files that IntegratedEngine discovers. It includes helper modules from the 07, 10, and 11 project groups, and the registration and frozen-policy files used by the app.
+
+OCR NOTES
+- requirements-ocr.txt is for the separate OCR dependency environment described in the source project. The main app dependencies use requirements-launch.txt.
+- Desktop screenshot OCR calls conda run -n ocr_engine; the Conda environment named ocr_engine and its Tesseract setup must already exist to use that route.
+- Mobile OCR requires Tesseract available on PATH.
+
+The app creates local research databases in this folder on first use. Existing private journal databases were not copied into this launch package. The app uses Delta's public candle API, so market refreshes need internet access.

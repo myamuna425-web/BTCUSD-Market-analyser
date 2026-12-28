@@ -1,0 +1,10 @@
+.venv/
+__pycache__/
+*.py[cod]
+*.sqlite3
+*.sqlite3-*
+*.db
+*.db-*
+.env
+.streamlit/secrets.toml
+OCR_Final_Diagnostics/

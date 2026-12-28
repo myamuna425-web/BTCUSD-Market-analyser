@@ -1,0 +1,13 @@
+# BTCUSD Research App V3 — ml_dl (Python 3.11)
+# Install separately from OCR dependencies.
+# Existing locally tested model-stack versions; Streamlit version not yet frozen.
+numpy==2.4.6
+pandas==3.1.1
+scikit-learn==1.7.2
+joblib==1.6.0
+tensorflow==2.21.0
+keras==3.15.1
+streamlit>=1.40,<2
+requests>=2.31
+Pillow>=10.0
+
