@@ -1,4 +1,3 @@
-from cloud_registration import manifest_relative
 import numpy as np
 import pandas as pd
 
@@ -291,7 +290,7 @@ def historical_test(root="."):
     def load(cell, filename):
         manifest = json.loads((root/"BTCUSD_V3_Integration"/"06_Configuration"/f"Cell{cell}_Checkpoint_Manifest.json").read_text(encoding="utf-8"))
         assert manifest[f"Cell{cell}_Passed"]
-        matches = [a for a in manifest["Artifacts"] if manifest_relative(a["Path"]).name == filename]
+        matches = [a for a in manifest["Artifacts"] if Path(a["Path"]).name == filename]
         assert len(matches)==1
         p = (root/ matches[0]["Path"]).resolve()
         assert p.is_relative_to(root)

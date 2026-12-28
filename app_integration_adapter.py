@@ -20,8 +20,9 @@ class AppIntegrationAdapter:
         self.engine = FinalCombinedEngine(self.root, trusted_local_models=True)
 
     def verify(self):
-        from cloud_registration import verify_registration
-        verify_registration(self.registration)
+        current, _ = self.fingerprints()
+        if current != self.registration['fingerprints']:
+            raise RuntimeError('Registered fingerprints changed')
 
     def analyze_history(self, history, decision_time):
         # Only pre-registration fixtures while the prospective test is sealed.

@@ -1,4 +1,3 @@
-from cloud_registration import manifest_relative
 from pathlib import Path
 import hashlib
 import json
@@ -52,13 +51,13 @@ def verified_load(root, cell, filename):
 
     records = [
         r for r in manifest["Artifacts"]
-        if manifest_relative(r["Path"]).name == filename
+        if Path(r["Path"]).name == filename
     ]
 
     assert len(records) == 1, filename
 
     record = records[0]
-    path = (root / manifest_relative(record["Path"])).resolve()
+    path = (root / record["Path"]).resolve()
 
     assert path.is_relative_to(root)
 

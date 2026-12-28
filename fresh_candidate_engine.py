@@ -1,4 +1,3 @@
-from cloud_registration import manifest_relative
 """Read-only candidate construction from reviewed Cell 16B.
 No model inference, training, outcome loading or production authorization.
 """
@@ -793,10 +792,10 @@ def historical_test(root):
         manifest = json.loads((root/"BTCUSD_V3_Integration"/"06_Configuration"/f"Cell{cell}_Checkpoint_Manifest.json").read_text(encoding="utf-8-sig"))
         if not manifest.get(f"Cell{cell}_Passed"):
             raise RuntimeError("Checkpoint not passed")
-        records = [r for r in manifest["Artifacts"] if manifest_relative(r["Path"]).name == name]
+        records = [r for r in manifest["Artifacts"] if Path(r["Path"]).name == name]
         if len(records) != 1:
             raise RuntimeError("Artifact resolution failed: "+name)
-        path = (root/manifest_relative(records[0]["Path"])).resolve()
+        path = (root/records[0]["Path"]).resolve()
         if not path.is_relative_to(root):
             raise RuntimeError("Artifact outside project")
         with path.open("rb") as f:

@@ -1,4 +1,3 @@
-from cloud_registration import manifest_relative
 
 # ============================================================
 # STEP 9G.7E.2 — FROZEN ENTRY GRU INFERENCE
@@ -79,7 +78,7 @@ def verified_path(root, cell, filename, fold=None):
 
     for item in manifest["Artifacts"]:
 
-        path = manifest_relative(item["Path"])
+        path = Path(item["Path"])
 
         if path.name != filename:
             continue
@@ -97,7 +96,7 @@ def verified_path(root, cell, filename, fold=None):
 
     item = matches[0]
 
-    path = (root / manifest_relative(item["Path"])).resolve()
+    path = (root / item["Path"]).resolve()
 
     require(
         path.is_relative_to(root),
