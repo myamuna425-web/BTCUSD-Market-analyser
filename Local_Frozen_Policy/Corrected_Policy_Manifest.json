@@ -1,0 +1,17 @@
+{
+  "inputs": {
+    "candidate_predictions.csv": "5fc4bfaac8ca5f411774da8cc6a5f32a5d59b2664deaae08fad6cb805bfa4b7d",
+    "candidate_labels.csv": "32ed5328a9709c8f63ce94f7336c67d3a0a7da8321a83f98ad0e32920bce51ee"
+  },
+  "artifacts": {
+    "Corrected_Entry_Calibrator.joblib": "264693ab232117bcee7291d0ffc770e75a1cad2e71b36ed562fd4aea5034beba",
+    "Corrected_Policy_Config.json": "a012919176537cee6ef028e7a990415a252ec382f17879a5d54596f845fe40e4",
+    "development_audit.json": "d3069dec7b8655ce8ead5477d9ff80071d909ddb389dced08d8d94a1d9bc3677"
+  },
+  "source": {
+    "freeze_corrected_policy.py": "4722f7a15b13184e6ffed6fcd94a57432a2554a4f7061c525dbb378f4d802aa7",
+    "corrected_candidate_ranking.py": "368d7ea6d96c9523c87aecd02c600000199c43afe572bcaf2597142cba95fe9e"
+  },
+  "original_model_integrity_verified": false,
+  "production_ready": false
+}

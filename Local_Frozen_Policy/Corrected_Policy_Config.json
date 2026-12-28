@@ -1,0 +1,15 @@
+{
+  "features": [
+    "Predicted_Execution_Probability",
+    "Entry_Offset_Raw_ATR",
+    "Candidate_Risk_R"
+  ],
+  "gru_weight": 0.5,
+  "calibration_weight": 0.25,
+  "execution_weight": 0.4,
+  "training_cutoff": "2026-12-07 08:00:00+00:00",
+  "sklearn": "1.7.2",
+  "production_ready": false,
+  "development_parity": true,
+  "status": "FROZEN_RESEARCH_CHALLENGER"
+}
