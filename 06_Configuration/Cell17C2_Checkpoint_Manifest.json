@@ -1,0 +1,318 @@
+{
+  "Cell17C2_Passed": true,
+  "Partition": "TRAIN",
+  "Stage": 5,
+  "Total_Stages": 8,
+  "Stage1_Completed": true,
+  "Stage2_Completed": true,
+  "Stage3_Completed": true,
+  "Stage4_Completed": true,
+  "Stage5_Completed": false,
+  "GRU_Stop_Training_Completed": true,
+  "New_GRU_Models": 3,
+  "Learning_Diagnostics": {
+    "Learning_Targets": 6,
+    "Targets_With_Mean_Improvement": 2,
+    "Market_Situations": 5269,
+    "Evaluation_Situations": 2635,
+    "All_Probe_Predictions": 774690,
+    "Observed_Evaluation_Records": 340746,
+    "Original_Signal_Evaluation_Situations": 323,
+    "Comparison": [
+      {
+        "Learning_Target": "First_SL_Bar_After_Touch",
+        "Primary_Metric": "MAE",
+        "Statistical_Benchmark": 6.107154754440323,
+        "GRU_Result": 6.258246499712123,
+        "Improvement_Pct": -2.4740120620317634,
+        "Folds_Won": 0,
+        "Total_Folds": 3,
+        "GRU_Better_On_Mean": false
+      },
+      {
+        "Learning_Target": "Post_Touch_MAE_ATR",
+        "Primary_Metric": "MAE",
+        "Statistical_Benchmark": 2.993855157434995,
+        "GRU_Result": 2.966125371732352,
+        "Improvement_Pct": 0.9262233556549528,
+        "Folds_Won": 2,
+        "Total_Folds": 3,
+        "GRU_Better_On_Mean": true
+      },
+      {
+        "Learning_Target": "Recovered_300_After_SL",
+        "Primary_Metric": "Brier",
+        "Statistical_Benchmark": 0.22974211553190105,
+        "GRU_Result": 0.2387490103056021,
+        "Improvement_Pct": -3.9204369442007696,
+        "Folds_Won": 1,
+        "Total_Folds": 3,
+        "GRU_Better_On_Mean": false
+      },
+      {
+        "Learning_Target": "Recovered_Entry_After_SL",
+        "Primary_Metric": "Brier",
+        "Statistical_Benchmark": 0.16273128374776105,
+        "GRU_Result": 0.16685019665467773,
+        "Improvement_Pct": -2.531113140667615,
+        "Folds_Won": 0,
+        "Total_Folds": 3,
+        "GRU_Better_On_Mean": false
+      },
+      {
+        "Learning_Target": "SL_Before_300",
+        "Primary_Metric": "Brier",
+        "Statistical_Benchmark": 0.23027944370684703,
+        "GRU_Result": 0.22610712373389655,
+        "Improvement_Pct": 1.811850812989618,
+        "Folds_Won": 3,
+        "Total_Folds": 3,
+        "GRU_Better_On_Mean": true
+      },
+      {
+        "Learning_Target": "SL_Touched",
+        "Primary_Metric": "Brier",
+        "Statistical_Benchmark": 0.15962572192876104,
+        "GRU_Result": 0.16112623213568752,
+        "Improvement_Pct": -0.9400178046468886,
+        "Folds_Won": 2,
+        "Total_Folds": 3,
+        "GRU_Better_On_Mean": false
+      }
+    ],
+    "Consistency": [
+      {
+        "Fold": 1,
+        "Check": "sl_touch_wider_stop",
+        "Comparisons": 199080,
+        "Violations": 0,
+        "Violation_Pct": 0.0
+      },
+      {
+        "Fold": 1,
+        "Check": "sl_before_move_wider_stop",
+        "Comparisons": 199080,
+        "Violations": 0,
+        "Violation_Pct": 0.0
+      },
+      {
+        "Fold": 1,
+        "Check": "SL_Before_Move_LE_SL_Touch",
+        "Comparisons": 232260,
+        "Violations": 0,
+        "Violation_Pct": 0.0
+      },
+      {
+        "Fold": 1,
+        "Check": "Recovery300_LE_RecoveryEntry",
+        "Comparisons": 232260,
+        "Violations": 0,
+        "Violation_Pct": 0.0
+      },
+      {
+        "Fold": 2,
+        "Check": "sl_touch_wider_stop",
+        "Comparisons": 199332,
+        "Violations": 0,
+        "Violation_Pct": 0.0
+      },
+      {
+        "Fold": 2,
+        "Check": "sl_before_move_wider_stop",
+        "Comparisons": 199332,
+        "Violations": 0,
+        "Violation_Pct": 0.0
+      },
+      {
+        "Fold": 2,
+        "Check": "SL_Before_Move_LE_SL_Touch",
+        "Comparisons": 232554,
+        "Violations": 0,
+        "Violation_Pct": 0.0
+      },
+      {
+        "Fold": 2,
+        "Check": "Recovery300_LE_RecoveryEntry",
+        "Comparisons": 232554,
+        "Violations": 0,
+        "Violation_Pct": 0.0
+      },
+      {
+        "Fold": 3,
+        "Check": "sl_touch_wider_stop",
+        "Comparisons": 265608,
+        "Violations": 0,
+        "Violation_Pct": 0.0
+      },
+      {
+        "Fold": 3,
+        "Check": "sl_before_move_wider_stop",
+        "Comparisons": 265608,
+        "Violations": 0,
+        "Violation_Pct": 0.0
+      },
+      {
+        "Fold": 3,
+        "Check": "SL_Before_Move_LE_SL_Touch",
+        "Comparisons": 309876,
+        "Violations": 0,
+        "Violation_Pct": 0.0
+      },
+      {
+        "Fold": 3,
+        "Check": "Recovery300_LE_RecoveryEntry",
+        "Comparisons": 309876,
+        "Violations": 0,
+        "Violation_Pct": 0.0
+      }
+    ],
+    "Predictive_Evidence_Only": true,
+    "Entry_Bar_SL_Risk_Not_Modelled_By_Primary_Head": true,
+    "Actual_Execution_Replay_Required": true,
+    "Profitable_Stop_Policy_Verified": false,
+    "Final_Stop_Policy_Selected": false,
+    "Economic_Approval": false,
+    "Production_Integration_Authorized": false
+  },
+  "Original_Models_Modified": false,
+  "Original_Strategies_Modified": false,
+  "Final_Stop_Policy_Selected": false,
+  "Economic_Approval": false,
+  "Production_Integration_Authorized": false,
+  "Validation_Checks": 75,
+  "Run_Directory": "BTCUSD_V3_Integration\\02_Models\\GRU_Stop_Loss_Behaviour_Learning\\20261202_103332_328479",
+  "Artifacts": [
+    {
+      "Path": "BTCUSD_V3_Integration\\02_Models\\GRU_Stop_Loss_Behaviour_Learning\\20261202_103332_328479\\Frozen_GRU_Stop_Contract.json",
+      "SHA256": "b5b3d29a7320186a66ca73e4c834e582b7437c7ab4520e907a10cf0048943d97"
+    },
+    {
+      "Path": "BTCUSD_V3_Integration\\02_Models\\GRU_Stop_Loss_Behaviour_Learning\\20261202_103332_328479\\Fold_1\\Fit_Only_Scalers.joblib",
+      "SHA256": "54020e5849de45152e9f2d105cc5b6ff59d81baa251a6104733ac12561e82cdd"
+    },
+    {
+      "Path": "BTCUSD_V3_Integration\\02_Models\\GRU_Stop_Loss_Behaviour_Learning\\20261202_103332_328479\\Fold_1\\GRU_Stop_Best.keras",
+      "SHA256": "19319e3f149b002493845e1f4a6cef7d800ca75a7cffc6035cd72c7cffa3b75a"
+    },
+    {
+      "Path": "BTCUSD_V3_Integration\\02_Models\\GRU_Stop_Loss_Behaviour_Learning\\20261202_103332_328479\\Fold_1\\Training_History.csv",
+      "SHA256": "4b0413a0b5a8a1255552354474d6e0be02219baecf5d7fab87fba5c1df120f69"
+    },
+    {
+      "Path": "BTCUSD_V3_Integration\\02_Models\\GRU_Stop_Loss_Behaviour_Learning\\20261202_103332_328479\\Fold_1\\GRU_Stop_All_Probe_Predictions.joblib",
+      "SHA256": "c19dc77efda62b2462611263e6b88062fc5b836bf6928085d5797eb3d162fcf7"
+    },
+    {
+      "Path": "BTCUSD_V3_Integration\\02_Models\\GRU_Stop_Loss_Behaviour_Learning\\20261202_103332_328479\\Fold_1\\GRU_Stop_Observed_Evaluation.joblib",
+      "SHA256": "37d7a8d0744bd908ca773f3716195136a89b6c303db00a663dbbcbd29d6ba642"
+    },
+    {
+      "Path": "BTCUSD_V3_Integration\\02_Models\\GRU_Stop_Loss_Behaviour_Learning\\20261202_103332_328479\\Fold_1\\Learning_Metrics.csv",
+      "SHA256": "37bdbf936b30171e3047b2f041398bdc583171f586b4a57cafa81f7e4dd3495a"
+    },
+    {
+      "Path": "BTCUSD_V3_Integration\\02_Models\\GRU_Stop_Loss_Behaviour_Learning\\20261202_103332_328479\\Fold_1\\Fold_Checkpoint.json",
+      "SHA256": "7ebc280bd4b62811c09f2ef081ec967935f7e35ed66e75aa017dd26aa90f3bb2"
+    },
+    {
+      "Path": "BTCUSD_V3_Integration\\02_Models\\GRU_Stop_Loss_Behaviour_Learning\\20261202_103332_328479\\Fold_2\\Fit_Only_Scalers.joblib",
+      "SHA256": "2830bf48d339d085c835df6fefcc0b8332b282cbdd0c2fbacc104b27ea82ede6"
+    },
+    {
+      "Path": "BTCUSD_V3_Integration\\02_Models\\GRU_Stop_Loss_Behaviour_Learning\\20261202_103332_328479\\Fold_2\\GRU_Stop_Best.keras",
+      "SHA256": "de3af7e98a0595f13059d8495a79b96bed08de395f55800780d09817661532c6"
+    },
+    {
+      "Path": "BTCUSD_V3_Integration\\02_Models\\GRU_Stop_Loss_Behaviour_Learning\\20261202_103332_328479\\Fold_2\\Training_History.csv",
+      "SHA256": "ad083da2e533d92a8e86ce2a7fcf63a9a48213eb287fba1df33b18f27da704e9"
+    },
+    {
+      "Path": "BTCUSD_V3_Integration\\02_Models\\GRU_Stop_Loss_Behaviour_Learning\\20261202_103332_328479\\Fold_2\\GRU_Stop_All_Probe_Predictions.joblib",
+      "SHA256": "1f2c2374ffebcf77510e54e48906ffb81246dd2291caf7cf64b5faf76b657347"
+    },
+    {
+      "Path": "BTCUSD_V3_Integration\\02_Models\\GRU_Stop_Loss_Behaviour_Learning\\20261202_103332_328479\\Fold_2\\GRU_Stop_Observed_Evaluation.joblib",
+      "SHA256": "121dd4cee1762442c1eab6d3c94bebf7e40346923ab4e6f5d72164ad5fee6b35"
+    },
+    {
+      "Path": "BTCUSD_V3_Integration\\02_Models\\GRU_Stop_Loss_Behaviour_Learning\\20261202_103332_328479\\Fold_2\\Learning_Metrics.csv",
+      "SHA256": "d95b68fce7ec3ed8bd0efc7a83e624df090814df89fc62447558532b2a7b6762"
+    },
+    {
+      "Path": "BTCUSD_V3_Integration\\02_Models\\GRU_Stop_Loss_Behaviour_Learning\\20261202_103332_328479\\Fold_2\\Fold_Checkpoint.json",
+      "SHA256": "991e4f50500d83db47b1a1eaa60a19d9e5ca07562a67aec30ec4dc6bda51805e"
+    },
+    {
+      "Path": "BTCUSD_V3_Integration\\02_Models\\GRU_Stop_Loss_Behaviour_Learning\\20261202_103332_328479\\Fold_3\\Fit_Only_Scalers.joblib",
+      "SHA256": "9d0db682935bbb1826a1adbaa6e62ec7735150ad0776e1ef55ece7af580ae3c1"
+    },
+    {
+      "Path": "BTCUSD_V3_Integration\\02_Models\\GRU_Stop_Loss_Behaviour_Learning\\20261202_103332_328479\\Fold_3\\GRU_Stop_Best.keras",
+      "SHA256": "7e716199300f44f531f65ee0fbea71c759d6a13c21b9a4c805646bf2ad8bc3a2"
+    },
+    {
+      "Path": "BTCUSD_V3_Integration\\02_Models\\GRU_Stop_Loss_Behaviour_Learning\\20261202_103332_328479\\Fold_3\\Training_History.csv",
+      "SHA256": "935b9c907eb365e91bab296e94ce04e6314d6c1ea38edd789283787d2872df35"
+    },
+    {
+      "Path": "BTCUSD_V3_Integration\\02_Models\\GRU_Stop_Loss_Behaviour_Learning\\20261202_103332_328479\\Fold_3\\GRU_Stop_All_Probe_Predictions.joblib",
+      "SHA256": "1d80fd7129b859b14a3796ac07e7f20a8f20c07c85815e3019dbb9cb4ad9ad33"
+    },
+    {
+      "Path": "BTCUSD_V3_Integration\\02_Models\\GRU_Stop_Loss_Behaviour_Learning\\20261202_103332_328479\\Fold_3\\GRU_Stop_Observed_Evaluation.joblib",
+      "SHA256": "d012314612c10a93da895966553e4f9504e4341fb9462b7774248f231f8e3cd0"
+    },
+    {
+      "Path": "BTCUSD_V3_Integration\\02_Models\\GRU_Stop_Loss_Behaviour_Learning\\20261202_103332_328479\\Fold_3\\Learning_Metrics.csv",
+      "SHA256": "980de6b701c17dc52212debcc602e7cf6a89ae23c7ad377d38eb6f6f6c82283b"
+    },
+    {
+      "Path": "BTCUSD_V3_Integration\\02_Models\\GRU_Stop_Loss_Behaviour_Learning\\20261202_103332_328479\\Fold_3\\Fold_Checkpoint.json",
+      "SHA256": "fbad88ea957b9a231b33b9fcb5ba41dd7fa62557d1beee2c92c6b3a2450fc024"
+    },
+    {
+      "Path": "BTCUSD_V3_Integration\\02_Models\\GRU_Stop_Loss_Behaviour_Learning\\20261202_103332_328479\\GRU_Stop_Chronological_Predictions.joblib",
+      "SHA256": "a141c614d5b8b06ec4760f6abe8336796ce444d06650425c7ec4b391a6ee2941"
+    },
+    {
+      "Path": "BTCUSD_V3_Integration\\02_Models\\GRU_Stop_Loss_Behaviour_Learning\\20261202_103332_328479\\GRU_Stop_Chronological_Evaluation.joblib",
+      "SHA256": "af69b507183433e7c005f33cf2b0d25098678e1f3d13a7312240f230986ee4a1"
+    },
+    {
+      "Path": "BTCUSD_V3_Integration\\02_Models\\GRU_Stop_Loss_Behaviour_Learning\\20261202_103332_328479\\Fold_Learning_Metrics.csv",
+      "SHA256": "07948624b49090581abc241c7662bb33b1e54af90f28bb651921a01925254d6f"
+    },
+    {
+      "Path": "BTCUSD_V3_Integration\\02_Models\\GRU_Stop_Loss_Behaviour_Learning\\20261202_103332_328479\\Overall_Learning_Metrics.csv",
+      "SHA256": "f62cc9ccb2cea4a1b2c91af007affb13e80dc05a586bfb0de5d2e398c8f980be"
+    },
+    {
+      "Path": "BTCUSD_V3_Integration\\02_Models\\GRU_Stop_Loss_Behaviour_Learning\\20261202_103332_328479\\GRU_Benchmark_Comparison.csv",
+      "SHA256": "853a6347c1e5eeaba4f7660091d2e510b7a054152ed7711dec4ba96e13c77009"
+    },
+    {
+      "Path": "BTCUSD_V3_Integration\\02_Models\\GRU_Stop_Loss_Behaviour_Learning\\20261202_103332_328479\\Training_Summary.csv",
+      "SHA256": "3ef3cb7d6b8261cad9d3d37189fa430ac2431b24bce71de597279b090c1360b7"
+    },
+    {
+      "Path": "BTCUSD_V3_Integration\\02_Models\\GRU_Stop_Loss_Behaviour_Learning\\20261202_103332_328479\\Probability_Consistency_Audit.csv",
+      "SHA256": "bc8dbdc8f30b202e7ba640f2599fcf879a0c7db9fffef842fea896f04b380e97"
+    },
+    {
+      "Path": "BTCUSD_V3_Integration\\02_Models\\GRU_Stop_Loss_Behaviour_Learning\\20261202_103332_328479\\Stop_Distance_Learning_Summary.csv",
+      "SHA256": "763e52b5458c1841bdbfb7daa68f12eabcda5c9e6a1c5c1672150e97b6111797"
+    },
+    {
+      "Path": "BTCUSD_V3_Integration\\02_Models\\GRU_Stop_Loss_Behaviour_Learning\\20261202_103332_328479\\Original_Signal_Subset_Metrics.csv",
+      "SHA256": "33523ace2dc83b84863e22cf1097197413dfcb1078f5d1cb19a3a8b30dd70bc5"
+    },
+    {
+      "Path": "BTCUSD_V3_Integration\\02_Models\\GRU_Stop_Loss_Behaviour_Learning\\20261202_103332_328479\\Training_Validation_Checks.csv",
+      "SHA256": "e7334aab5d7ee4b9c49cd99aafe7bae4836b8fb8963865c7831f134684bd34d8"
+    },
+    {
+      "Path": "BTCUSD_V3_Integration\\02_Models\\GRU_Stop_Loss_Behaviour_Learning\\20261202_103332_328479\\Learning_Takeaway.json",
+      "SHA256": "6ef3a176cf4e6d7e72343d83e715f553f7302fff414b9c40803b69b470f6414a"
+    }
+  ]
+}

@@ -1,0 +1,104 @@
+{
+  "Cell17E1_Passed": true,
+  "Partition": "TRAIN",
+  "Stage": 5,
+  "Total_Stages": 8,
+  "Stage1_Completed": true,
+  "Stage2_Completed": true,
+  "Stage3_Completed": true,
+  "Stage4_Completed": true,
+  "Stage5_Completed": false,
+  "Cover_Behaviour_Labels_Prepared": true,
+  "Statistical_Benchmarks_Prepared": true,
+  "New_Training_Performed": false,
+  "Original_Models_Modified": false,
+  "Original_Strategies_Modified": false,
+  "Final_Cover_Policy_Selected": false,
+  "Economic_Approval": false,
+  "Production_Integration_Authorized": false,
+  "Validation_Checks": 67,
+  "Research_Contract": {
+    "Partition": "TRAIN",
+    "Market_Situations": 5269,
+    "Observed_Entry_Probes": 97247,
+    "Sequence_Shape": [
+      64,
+      38
+    ],
+    "Entry_Groups": 42,
+    "Geometry_Probes": 3,
+    "Cover_Policies": 7,
+    "Actions_Per_Entry": 21,
+    "Cover_Learning_Records": 2042187,
+    "Horizon_Bars": 48,
+    "Fee_Rate_Per_Side": 0.0005,
+    "GST_Rate": 0.18,
+    "Slippage_Rate_Per_Side": 0.0001,
+    "Estimated_Cost_Rate_Per_Side": 0.0006900000000000001,
+    "Funding_Included": false,
+    "Mark_Trigger_Validation": false,
+    "Conditional_On_Entry_Touch": true,
+    "Pre_Entry_Cancellation_Replayed": false,
+    "Portfolio_Occupancy_Replayed": false,
+    "Entry_Bar_Stop_Active": true,
+    "Entry_Bar_Target_Credit": false,
+    "Entry_Bar_Cover_Activation": false,
+    "Cover_Activation_On_Completed_Close": true,
+    "Cover_Effective_Next_Bar": true,
+    "Cost_Adjusted_Protection": true,
+    "Adverse_Stop_Gap_At_Open": true,
+    "Stop_First_Intrabar_Collision": true,
+    "Paired_No_Cover_Control": true,
+    "Unavailable_Cover_Falls_Back_To_Control": true,
+    "Fit_Only_Statistical_Benchmarks": true,
+    "Future_Fill_As_Model_Input": false,
+    "Future_Activation_As_Model_Input": false,
+    "Future_Exit_As_Model_Input": false,
+    "Research_Probe_Geometry_Only": true,
+    "Fixed_Final_Risk_Reward_Required": false,
+    "Original_Risk_Cap_Required_In_Final_Setup": true,
+    "Original_Models_Modified": false,
+    "Original_Strategies_Modified": false,
+    "Additional_NO_TRADE_Gate": false,
+    "DL_Direction_Override": false,
+    "Final_Cover_Policy_Selected": false,
+    "Profitability_Verified": false,
+    "Economic_Approval": false,
+    "Production_Integration_Authorized": false
+  },
+  "Run_Directory": "BTCUSD_V3_Integration\\04_Results\\Dynamic_Cover_Behaviour_Learning\\20261202_112553_050998",
+  "Artifacts": [
+    {
+      "Path": "BTCUSD_V3_Integration\\04_Results\\Dynamic_Cover_Behaviour_Learning\\20261202_112553_050998\\V3_TRAIN_Cover_Learning_Inputs.joblib",
+      "SHA256": "721dba8f12f64a8b82797075b8fe5fdc0db586ad7f70652a4f3d83e3e02ddfe3"
+    },
+    {
+      "Path": "BTCUSD_V3_Integration\\04_Results\\Dynamic_Cover_Behaviour_Learning\\20261202_112553_050998\\V3_TRAIN_Cover_Behaviour_Labels.joblib",
+      "SHA256": "492aa03fa206cf7406b1f93bc95c711fadc3daf6d5e603cb8e26c5fd91ef2336"
+    },
+    {
+      "Path": "BTCUSD_V3_Integration\\04_Results\\Dynamic_Cover_Behaviour_Learning\\20261202_112553_050998\\Fit_Only_Cover_Benchmark_Tables.joblib",
+      "SHA256": "97f4ba46727963d16193199c6ea057b3c12bdcc6fc3896b5c8fce4cb6f42ff0b"
+    },
+    {
+      "Path": "BTCUSD_V3_Integration\\04_Results\\Dynamic_Cover_Behaviour_Learning\\20261202_112553_050998\\Cover_Behaviour_Summary.csv",
+      "SHA256": "e390f7d4d3e883e068de16ae370c581a5324e389445cd850662a279a9029360f"
+    },
+    {
+      "Path": "BTCUSD_V3_Integration\\04_Results\\Dynamic_Cover_Behaviour_Learning\\20261202_112553_050998\\Fit_Only_Cover_Benchmarks.csv",
+      "SHA256": "53d2e343b7ba489616649f5c1db6e5d3d2cf073c17ca7f8925af5c208eeeb432"
+    },
+    {
+      "Path": "BTCUSD_V3_Integration\\04_Results\\Dynamic_Cover_Behaviour_Learning\\20261202_112553_050998\\Cover_Action_Registry.csv",
+      "SHA256": "8e6028a4a27cd56acc05106a32d39810e9d29d745c85314c54f078e2dae450d8"
+    },
+    {
+      "Path": "BTCUSD_V3_Integration\\04_Results\\Dynamic_Cover_Behaviour_Learning\\20261202_112553_050998\\Cover_Learning_Research_Contract.json",
+      "SHA256": "20a7b7c5f1ef577eda342035925afadde03ec573d6233c89d04507a961ab1668"
+    },
+    {
+      "Path": "BTCUSD_V3_Integration\\04_Results\\Dynamic_Cover_Behaviour_Learning\\20261202_112553_050998\\Cover_Learning_Validation.csv",
+      "SHA256": "8cf3556fbee926fe12285426442adbcac9b16d4f35b05a8f341300798c9524d5"
+    }
+  ]
+}

@@ -1,0 +1,105 @@
+{
+  "Cell17F2_Passed": true,
+  "Partition": "TRAIN",
+  "Stage": 5,
+  "Total_Stages": 8,
+  "Stage1_Completed": true,
+  "Stage2_Completed": true,
+  "Stage3_Completed": true,
+  "Stage4_Completed": true,
+  "Stage5_Completed": false,
+  "Joint_Optimization_Completed": true,
+  "Portfolio_Validation_Completed": false,
+  "Final_Model_Selected": false,
+  "Economic_Approval": false,
+  "Production_Integration_Authorized": false,
+  "Validation_Checks": 91,
+  "Research_Contract": {
+    "Partition": "TRAIN",
+    "Stage": 5,
+    "Total_Stages": 8,
+    "Stage5_Completed": false,
+    "Research_Arms": [
+      "ORIGINAL_CONTROL",
+      "STATISTICAL_SETUP",
+      "GRU_ASSISTED_SETUP"
+    ],
+    "Original_Direction_Preserved": true,
+    "Original_Strategy_Preserved": true,
+    "Original_Risk_Maximum_Planned": true,
+    "Reward_300_Preferred_Not_Mandatory": true,
+    "Fixed_RR_Required": false,
+    "Dynamic_Cover": true,
+    "Additional_NO_TRADE_Gate": false,
+    "DL_Direction_Override": false,
+    "Original_Models_Modified": false,
+    "Original_Strategies_Modified": false,
+    "Original_DL_Weights_Modified": false,
+    "Fit_Only_Economic_Estimators": true,
+    "New_Research_Estimators_Trained": 6,
+    "Individual_GRU_Retraining": false,
+    "Evaluation_Outcomes_Used_For_Selection": false,
+    "Learning_Probe_Mapping_Is_Approximate": true,
+    "Joint_Score_Is_Experimental": true,
+    "Score_Coefficients": {
+      "Execution_Preservation": 0.5,
+      "Target_Support": 0.05,
+      "Cover_Support": 0.1,
+      "GRU_Missed_Move": 0.1,
+      "GRU_Favourable_Excursion": 0.05,
+      "GRU_Adverse_Excursion": 0.05,
+      "GRU_Stop_Before_Move": 0.1,
+      "GRU_Cover_Activation": 0.1,
+      "Maximum_GRU_Adjustment_Risk_Fraction": 0.1
+    },
+    "Maximum_Execution_Horizon_Bars": 48,
+    "Opportunity_Population_Preserved": true,
+    "Actual_Execution_Count_Validated": false,
+    "No_Forced_Fills": true,
+    "Portfolio_Replay_Required": true,
+    "Final_Model_Selected": false,
+    "Protected_Partitions_Accessed": false,
+    "Profitability_Verified": false,
+    "Economic_Approval": false,
+    "Production_Integration_Authorized": false
+  },
+  "Run_Directory": "BTCUSD_V3_Integration\\04_Results\\Joint_Trade_Setup_Optimization\\20261202_115532_990828",
+  "Artifacts": [
+    {
+      "Path": "BTCUSD_V3_Integration\\04_Results\\Joint_Trade_Setup_Optimization\\20261202_115532_990828\\Fold_1_Economic_Estimators.joblib",
+      "SHA256": "05f16eab3bb83325952f0117385b8bebcc7244b68a096d7cff6b4fda5590dc3f"
+    },
+    {
+      "Path": "BTCUSD_V3_Integration\\04_Results\\Joint_Trade_Setup_Optimization\\20261202_115532_990828\\Fold_2_Economic_Estimators.joblib",
+      "SHA256": "174aafb49b1395fc21a487baccf53172f0dc9bf8ace9970a964cf4c2cd1123b7"
+    },
+    {
+      "Path": "BTCUSD_V3_Integration\\04_Results\\Joint_Trade_Setup_Optimization\\20261202_115532_990828\\Fold_3_Economic_Estimators.joblib",
+      "SHA256": "8ccbd4bd24b966882d4b4c059facbfddc47764a7d7ef4a417cc49432b300344b"
+    },
+    {
+      "Path": "BTCUSD_V3_Integration\\04_Results\\Joint_Trade_Setup_Optimization\\20261202_115532_990828\\V3_TRAIN_Joint_Selected_Setups.joblib",
+      "SHA256": "265127fe27776c53468286faaf48b2e499a3d65e57f03287d88872a09de42dfd"
+    },
+    {
+      "Path": "BTCUSD_V3_Integration\\04_Results\\Joint_Trade_Setup_Optimization\\20261202_115532_990828\\Joint_Fold_Setup_Summary.csv",
+      "SHA256": "505529897fb3933ef36b61011fdb1b064062264beda26a743e5b06c23ac12102"
+    },
+    {
+      "Path": "BTCUSD_V3_Integration\\04_Results\\Joint_Trade_Setup_Optimization\\20261202_115532_990828\\Joint_Overall_Setup_Summary.csv",
+      "SHA256": "4944176753baae493ec41c5bedf18c1533d4d6c256eea3287713329a48a74002"
+    },
+    {
+      "Path": "BTCUSD_V3_Integration\\04_Results\\Joint_Trade_Setup_Optimization\\20261202_115532_990828\\Joint_Setup_Optimization_Contract.json",
+      "SHA256": "1a828876a22bc4f78dd5e883aa275623dd0522d662afa35cc99972655c04d196"
+    },
+    {
+      "Path": "BTCUSD_V3_Integration\\04_Results\\Joint_Trade_Setup_Optimization\\20261202_115532_990828\\Joint_Optimization_Validation.csv",
+      "SHA256": "7b4449351f396df09f26130312c6a1acfec659c33914ff31225da4c9944082a2"
+    },
+    {
+      "Path": "BTCUSD_V3_Integration\\04_Results\\Joint_Trade_Setup_Optimization\\20261202_115532_990828\\Joint_Optimization_Takeaway.json",
+      "SHA256": "0178556f2f32e6b09e65590df5119e7cfb32dfbce73c9d57fe45398d24073695"
+    }
+  ]
+}

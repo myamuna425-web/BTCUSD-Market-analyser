@@ -1,0 +1,134 @@
+{
+  "Cell17B1_Passed": true,
+  "Partition": "TRAIN",
+  "Stage": 5,
+  "Total_Stages": 8,
+  "Stage1_Completed": true,
+  "Stage2_Completed": true,
+  "Stage3_Completed": true,
+  "Stage4_Completed": true,
+  "Stage5_Completed": false,
+  "HTF_Alignment_Completed": true,
+  "Entry_Behaviour_Labels_Prepared": true,
+  "Statistical_Benchmarks_Prepared": true,
+  "Training_Authorized": false,
+  "Economic_Approval": false,
+  "Production_Integration_Authorized": false,
+  "Validation_Checks": 43,
+  "Run_Directory": "BTCUSD_V3_Integration\\04_Results\\Entry_Behaviour_Learning\\20261202_100935_893928",
+  "Research_Contract": {
+    "Partition": "TRAIN",
+    "Market_Situations": 5269,
+    "Original_Signal_Situations": 637,
+    "Lookback": 64,
+    "Sequence_Features": [
+      "Return_1",
+      "Range_ATR",
+      "Body_ATR",
+      "Upper_Wick_ATR",
+      "Lower_Wick_ATR",
+      "Volume_Ratio",
+      "ATR_Percent",
+      "Momentum_4",
+      "Momentum_8",
+      "Momentum_16",
+      "1H_ATR_Percent",
+      "1H_Range_ATR",
+      "1H_Body_ATR",
+      "1H_Upper_Wick_ATR",
+      "1H_Lower_Wick_ATR",
+      "1H_Volume_Ratio",
+      "1H_Momentum_1",
+      "1H_Momentum_4",
+      "1H_Dist_Swing_High_ATR",
+      "1H_Dist_Swing_Low_ATR",
+      "1H_Efficiency_24",
+      "1H_Plus_DI",
+      "1H_Minus_DI",
+      "1H_ADX14",
+      "4H_ATR_Percent",
+      "4H_Range_ATR",
+      "4H_Body_ATR",
+      "4H_Upper_Wick_ATR",
+      "4H_Lower_Wick_ATR",
+      "4H_Volume_Ratio",
+      "4H_Momentum_1",
+      "4H_Momentum_4",
+      "4H_Dist_Swing_High_ATR",
+      "4H_Dist_Swing_Low_ATR",
+      "4H_Efficiency_24",
+      "4H_Plus_DI",
+      "4H_Minus_DI",
+      "4H_ADX14"
+    ],
+    "Sequence_Shape": [
+      5269,
+      64,
+      38
+    ],
+    "Entry_Offsets_ATR": [
+      0.0,
+      0.25,
+      0.5,
+      0.75,
+      1.0,
+      1.5,
+      2.0
+    ],
+    "Validity_Observation_Bars": [
+      1,
+      2,
+      4
+    ],
+    "Common_Deadline_Bars": 48,
+    "Entry_Probe_Records": 221298,
+    "Chronological_Folds_Preserved": true,
+    "Completed_HTF_Candles_Only": true,
+    "HTF_Features_Are_New_Research_Features": true,
+    "Original_ML_Feature_Parity_Claimed": false,
+    "Entry_Touch_Is_Executed_Trade": false,
+    "Zero_Offset_Is_Market_Order": false,
+    "Entry_Offsets_Are_Live_Restrictions": false,
+    "Intrabar_Order_Assumed": false,
+    "Full_Execution_Contract_Validated": false,
+    "Original_Risk_Cap_Changed": false,
+    "Original_Models_Modified": false,
+    "Original_Strategies_Modified": false,
+    "Additional_NO_TRADE_Gate": false,
+    "DL_Direction_Override": false,
+    "New_Training_Performed": false,
+    "Training_Authorized": false,
+    "Economic_Approval": false,
+    "Production_Integration_Authorized": false
+  },
+  "Artifacts": [
+    {
+      "Path": "BTCUSD_V3_Integration\\04_Results\\Entry_Behaviour_Learning\\20261202_100935_893928\\V3_TRAIN_Entry_Learning_Inputs.joblib",
+      "SHA256": "584923435a312f6e92631cbf4fc83c0988ae622b233e7f61ad177f1def2fcc0a"
+    },
+    {
+      "Path": "BTCUSD_V3_Integration\\04_Results\\Entry_Behaviour_Learning\\20261202_100935_893928\\V3_TRAIN_Entry_Behaviour_Labels.joblib",
+      "SHA256": "1c4016f2635ef25328db1603cf2b86046a2ef7c85abc161f66bf7a3032f8b558"
+    },
+    {
+      "Path": "BTCUSD_V3_Integration\\04_Results\\Entry_Behaviour_Learning\\20261202_100935_893928\\V3_TRAIN_Causal_HTF_Alignment.joblib",
+      "SHA256": "98d18df7c9b16ce11c7e136e122b4074166176e94b2678cc683c9f882606d0cd"
+    },
+    {
+      "Path": "BTCUSD_V3_Integration\\04_Results\\Entry_Behaviour_Learning\\20261202_100935_893928\\Entry_Behaviour_Summary.csv",
+      "SHA256": "028daf7727f491e3402b0b38bc4d393d49dcadfc1e4f73ec72f960d5ffad4e26"
+    },
+    {
+      "Path": "BTCUSD_V3_Integration\\04_Results\\Entry_Behaviour_Learning\\20261202_100935_893928\\Fit_Only_Entry_Benchmarks.csv",
+      "SHA256": "f5bdf7eb0cecbee9a0e8db8bf906457e5e51499ee2c930fd3da6179dfbaa4a97"
+    },
+    {
+      "Path": "BTCUSD_V3_Integration\\04_Results\\Entry_Behaviour_Learning\\20261202_100935_893928\\Entry_Learning_Validation.csv",
+      "SHA256": "aaa51506ce96a97c154471c9822ec5017148557e1d8fbc952ac3723246732f2f"
+    },
+    {
+      "Path": "BTCUSD_V3_Integration\\04_Results\\Entry_Behaviour_Learning\\20261202_100935_893928\\Entry_Learning_Research_Contract.json",
+      "SHA256": "6da5bf26e2fa5f41682cdaa65b096fedbea94e25d97bb0c61f447067c4f80dac"
+    }
+  ]
+}

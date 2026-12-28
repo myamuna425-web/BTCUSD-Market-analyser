@@ -1,0 +1,62 @@
+{
+  "Cell17C1_Passed": true,
+  "Partition": "TRAIN",
+  "Stage": 5,
+  "Total_Stages": 8,
+  "Stage1_Completed": true,
+  "Stage2_Completed": true,
+  "Stage3_Completed": true,
+  "Stage4_Completed": true,
+  "Stage5_Completed": false,
+  "Stop_Loss_Dataset_Prepared": true,
+  "Stop_Loss_Training_Completed": false,
+  "Learning_Diagnostics": {
+    "Market_Situations": 5269,
+    "Touched_Entry_Probes": 97247,
+    "Stop_Learning_Records": 680729,
+    "SL_Touched_Records": 518574,
+    "Recovery_Label_Records": 516978,
+    "Same_Bar_Collisions": 10149,
+    "Entry_Bar_SL_Possible_Records": 136815,
+    "Profitable_Stop_Policy_Verified": false,
+    "Economic_Approval": false
+  },
+  "Validation_Checks": 56,
+  "Economic_Approval": false,
+  "Production_Integration_Authorized": false,
+  "Run_Directory": "BTCUSD_V3_Integration\\04_Results\\Stop_Loss_Behaviour_Learning\\20261202_102633_729046",
+  "Artifacts": [
+    {
+      "Path": "BTCUSD_V3_Integration\\04_Results\\Stop_Loss_Behaviour_Learning\\20261202_102633_729046\\V3_TRAIN_Stop_Loss_Behaviour_Labels.joblib",
+      "SHA256": "17e70867de3ef973f0fb5fdca60485d38ce1bbe2581fe93d8eb31ad9132a5ace"
+    },
+    {
+      "Path": "BTCUSD_V3_Integration\\04_Results\\Stop_Loss_Behaviour_Learning\\20261202_102633_729046\\V3_TRAIN_Stop_Loss_Learning_Inputs.joblib",
+      "SHA256": "4380a9ba12624c399d229133a74e889c9981005e9920809792548760fd20d144"
+    },
+    {
+      "Path": "BTCUSD_V3_Integration\\04_Results\\Stop_Loss_Behaviour_Learning\\20261202_102633_729046\\Fit_Only_Stop_Probability_Tables.joblib",
+      "SHA256": "dc0cc2843518e8e522284bebdd9e78d5a27f85e608d75f83bf3d9c8a64ae2ae5"
+    },
+    {
+      "Path": "BTCUSD_V3_Integration\\04_Results\\Stop_Loss_Behaviour_Learning\\20261202_102633_729046\\Stop_Loss_Behaviour_Summary.csv",
+      "SHA256": "0cf450d5635bdb759259b4ca71c56111adcddcf297fdebe2363542bd4fed207d"
+    },
+    {
+      "Path": "BTCUSD_V3_Integration\\04_Results\\Stop_Loss_Behaviour_Learning\\20261202_102633_729046\\Fit_Only_Stop_Benchmarks.csv",
+      "SHA256": "459b5331279a86b0eb16b17e3a5fb8626b3a7ce42fb05b4f8421ecaf91ba8122"
+    },
+    {
+      "Path": "BTCUSD_V3_Integration\\04_Results\\Stop_Loss_Behaviour_Learning\\20261202_102633_729046\\Stop_Loss_Learning_Contract.json",
+      "SHA256": "ff7bded4d116cc606b987b4d741aa20ab95e809b81ec2f15304cc2262325c947"
+    },
+    {
+      "Path": "BTCUSD_V3_Integration\\04_Results\\Stop_Loss_Behaviour_Learning\\20261202_102633_729046\\Stop_Loss_Learning_Takeaway.json",
+      "SHA256": "1da35e99a42e587fa1989355622ad600d77bb3b161b0cb9a4774d10e4bdcb4fc"
+    },
+    {
+      "Path": "BTCUSD_V3_Integration\\04_Results\\Stop_Loss_Behaviour_Learning\\20261202_102633_729046\\Stop_Loss_Dataset_Validation.csv",
+      "SHA256": "5578e7542896297c613945eaed907c212cdf67581c3561e99f494debce0a908c"
+    }
+  ]
+}
