@@ -1,0 +1,33 @@
+{
+  "model_version": "BalancedRF_25Feature",
+  "feature_columns": [
+    "15M_Candle_Range_ATR",
+    "15M_Candle_Body_ATR",
+    "15M_Upper_Wick_ATR",
+    "15M_Lower_Wick_ATR",
+    "15M_Volume_Ratio",
+    "15M_RSI14",
+    "15M_ATR_Percent",
+    "15M_Momentum_1H",
+    "15M_Momentum_2H",
+    "15M_Momentum_4H",
+    "1H_Candle_Range_ATR",
+    "1H_Candle_Body_ATR",
+    "1H_Upper_Wick_ATR",
+    "1H_Lower_Wick_ATR",
+    "1H_Upper_Wick_Ratio",
+    "1H_Lower_Wick_Ratio",
+    "1H_Distance_To_Swing_High_ATR",
+    "1H_Distance_To_Swing_Low_ATR",
+    "4H_ATR_Percent",
+    "4H_Upper_Wick_ATR",
+    "4H_Lower_Wick_ATR",
+    "4H_Efficiency_Ratio_24",
+    "4H_Plus_DI",
+    "4H_Minus_DI",
+    "4H_ADX14"
+  ],
+  "train_end_utc": "2026-06-19 08:45:00+00:00",
+  "validation_end_utc": "2026-08-19 14:15:00+00:00",
+  "previous_test_end_utc": "2026-10-23 10:00:00+00:00"
+}
