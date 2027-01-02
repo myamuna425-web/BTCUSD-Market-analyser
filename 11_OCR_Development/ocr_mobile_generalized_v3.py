@@ -27,7 +27,7 @@ if not shutil.which("tesseract") and tesseract_path.is_file():
     pytesseract.pytesseract.tesseract_cmd = str(tesseract_path)
 
 
-OCR_BUILD = "V10-mobile-linux-2027-01-02-r3-candidate"
+OCR_BUILD = "V10-mobile-linux-2027-01-02-r4-candidate"
 
 NUM = r'(?:\d{1,3}(?:,\d{3})+|\d+)\.\d'
 
@@ -128,6 +128,67 @@ def read(im, psm=7):
         config=f"--psm {psm}",
         timeout=12
     ).strip()
+
+
+def targeted_read(im, channel, binary=False, psm=7, whitelist=None):
+    a = np.asarray(im.convert("RGB"))
+    g = cv2.cvtColor(a, cv2.COLOR_RGB2GRAY) if channel == "gray" else a.min(2)
+    g = cv2.normalize(g, None, 0, 255, cv2.NORM_MINMAX)
+    if np.median(g) < 128:
+        g = 255-g
+    g = cv2.resize(g, None, fx=5, fy=5, interpolation=cv2.INTER_CUBIC)
+    if binary:
+        g = cv2.threshold(g, 0, 255, cv2.THRESH_BINARY | cv2.THRESH_OTSU)[1]
+    g = cv2.copyMakeBorder(g, 25, 25, 25, 25, cv2.BORDER_CONSTANT, value=255)
+    config = f"--psm {psm}"
+    if whitelist:
+        config += f" -c tessedit_char_whitelist={whitelist}"
+    return pytesseract.image_to_string(g, config=config, timeout=12).strip()
+
+
+def strict_consensus(readings):
+    """Both preprocessing channels must support the same value; no valid conflict."""
+    groups = [{v for ch, _, v in readings if ch == c and v is not None}
+              for c in ("gray", "min")]
+    return next(iter(groups[0])) if len(groups[0]) == 1 and groups[0] == groups[1] else None
+
+
+def clock_consistent_timer(timer, timeframe, clock_pairs):
+    if not valid_timer(timer, timeframe) or len(set(clock_pairs)) != 1:
+        return False
+    clock, zone = clock_pairs[0]
+    th,tm,ts = map(int, clock.split(":"))
+    z = re.fullmatch(r"UTC([+-])(\d{1,2})(?::([0-5]\d))?",zone)
+    if not z:
+        return False
+    offset = (int(z[2])*60+int(z[3] or 0))*60*(1 if z[1]=="+" else -1)
+    if abs(offset)>14*3600:
+        return False
+    period=TIMEFRAME_LIMITS[timeframe]
+    expected=period-(th*3600+tm*60+ts-offset)%period
+    remaining=0
+    for part in timer.split(":"):
+        remaining=remaining*60+int(part)
+    return abs(remaining-expected)<=2
+
+
+def tight_badge_read(im, x, y, bw, bh, timeframe, timer=False):
+    # Re-read the observed label only, never generate a value from header or clock.
+    margin = round(bw * (.09 if timer else .04))
+    crop = im.crop((x+margin, y+round(bh*(.52 if timer else .04)),
+                    x+bw-margin, y+bh-2 if timer else y+round(bh*.49)))
+    readings = []
+    for channel in ("gray", "min"):
+        for binary in (False, True):
+            token = targeted_read(crop, channel, binary,
+                                  whitelist="0123456789:" if timer else "0123456789,.")
+            if timer:
+                value = clean_axis_timer_text(token)
+                value = value if valid_timer(value, timeframe) else None
+            else:
+                value = price(clean_axis_price_text(token))
+            readings.append((channel, token, value))
+    return strict_consensus(readings), readings
 
 
 # ============================================================
@@ -507,6 +568,33 @@ def extract(path):
             )
         ])
 
+    # Read a narrower header only if an original field is missing.
+    # The two independent channel outputs must agree; do not overwrite a
+    # successful original read or infer a value from the axis.
+    if low_res and (None in (symbol, exchange, timeframe) or None in fields.values()):
+        reads = [(channel, targeted_read(crop(.08,.085,.83,.18), channel, psm=6))
+                 for channel in ("gray", "min")]
+        raw["header_recovery"] = reads
+        if None in (symbol, exchange, timeframe):
+            identities = []
+            for channel, token in reads:
+                found = list(re.finditer(
+                    r'\b([A-Z][A-Z0-9]{2,15})\s*[·.\-:]+\s*(15m?|1h|4h)'
+                    r'\s*[·.\-:]+\s*([A-Za-z]+)', token, re.I))
+                result = unique([(m[1].upper(), m[3].upper(), tf(m[2])) for m in found])
+                identities.append((channel, token, result))
+            recovered = strict_consensus(identities)
+            if recovered and all(old is None or old == new for old,new in
+                                 zip((symbol,exchange,timeframe),recovered)):
+                symbol, exchange, timeframe = recovered
+        for key, label in zip(("open","high","low","close"), ("[O0]{1,2}","H","L","C")):
+            if fields[key] is not None:
+                continue
+            pattern = r'(?<![\w.,])'+label+r'\s*('+NUM+r')(?![\d.,])'
+            parsed = [(channel, token, unique([price(m[1]) for m in
+                       re.finditer(pattern,token,re.I)])) for channel,token in reads]
+            fields[key] = strict_consensus(parsed)
+
     # --------------------------------------------------------
     # 8.3 Volume, clock and timezone
     # --------------------------------------------------------
@@ -755,6 +843,20 @@ def extract(path):
 
             if recovered_cd is not None:
                 cd = recovered_cd
+
+        # Independent tight-crop rescue for unreadable colored labels.
+        # A price candidate still must match the independently read header.
+        tight_reads = []
+        if v is None and fields.get("close") is not None and bh >= .025*h:
+            candidate, tight_reads = tight_badge_read(im,x,y,bw,bh,timeframe)
+            if candidate == fields["close"]:
+                v = candidate
+        if (cd is None or not clock_consistent_timer(cd, timeframe, clock)) and v is not None and v == fields.get("close"):
+            candidate, timer_reads = tight_badge_read(im,x,y,bw,bh,timeframe,timer=True)
+            timer_recovery_raw.extend(timer_reads)
+            if candidate is not None and clock_consistent_timer(candidate,timeframe,clock):
+                cd = candidate
+        conflict_reads.extend(tight_reads)
 
         # ----------------------------------------------------
         # 8.10 Store candidate diagnostics
