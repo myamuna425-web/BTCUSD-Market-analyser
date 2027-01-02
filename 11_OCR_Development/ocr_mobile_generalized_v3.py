@@ -27,7 +27,7 @@ if not shutil.which("tesseract") and tesseract_path.is_file():
     pytesseract.pytesseract.tesseract_cmd = str(tesseract_path)
 
 
-OCR_BUILD = "V10-mobile-linux-2027-01-02"
+OCR_BUILD = "V10-mobile-linux-2027-01-02-r2"
 
 NUM = r'(?:\d{1,3}(?:,\d{3})+|\d+)\.\d'
 
@@ -162,6 +162,42 @@ def recover_price(im):
     ).strip()
 
     return raw, price(clean_axis_price_text(raw))
+
+
+def recover_conflicting_price(im):
+    """Read the axis label again without using header prices as OCR input.
+
+    Two preprocessing families must independently support the same valid
+    price, with no conflicting valid re-read. The caller still requires
+    an independently extracted header close and the original validator.
+    """
+    readings = []
+    for inset in (0, max(1, round(im.width * .025))):
+        candidate = im.crop((inset, 0, im.width - inset, im.height))
+        token, value = recover_price(candidate)
+        readings.append(("grayscale", token, value))
+        g = ImageOps.autocontrast(candidate.convert("L"))
+        if np.median(np.asarray(g)) < 128:
+            g = ImageOps.invert(g)
+        g = g.resize((g.width * 6, g.height * 6), Image.Resampling.LANCZOS)
+        g = ImageOps.expand(g, border=24, fill=255)
+        g = g.point(lambda p: 255 if p > 128 else 0)
+        token = pytesseract.image_to_string(
+            g,
+            config="--psm 7 -c tessedit_char_whitelist=0123456789,.",
+            timeout=12
+        ).strip()
+        readings.append(("threshold", token, price(clean_axis_price_text(token))))
+    by_method = {
+        method: {v for m, _, v in readings if m == method and v is not None}
+        for method in ("grayscale", "threshold")
+    }
+    values = by_method["grayscale"] | by_method["threshold"]
+    resolved = (
+        next(iter(values)) if len(values) == 1 and
+        by_method["grayscale"] == by_method["threshold"] else None
+    )
+    return resolved, readings
 
 
 def recover_decimal(tokens, closing_price):
@@ -653,6 +689,20 @@ def extract(path):
                 v = next(iter(valid_reads))
             recovery_raw = " / ".join(readings)
 
+        # A syntactically valid price can still contain a misread digit.
+        # Only retry an identified price/countdown pair; never replace
+        # the axis with the header close unless a separate image re-read
+        # independently returns that exact price.
+        conflict_reads = []
+        if (
+            v is not None and fields.get("close") is not None
+            and v != fields["close"] and valid_timer(cd, timeframe)
+        ):
+            corrected, conflict_reads = recover_conflicting_price(price_crop)
+            if corrected is not None and corrected == fields["close"]:
+                v = corrected
+            recovery_raw = repr(conflict_reads)
+
         # ----------------------------------------------------
         # 8.9 Enhanced countdown recovery
         # ----------------------------------------------------
@@ -684,6 +734,7 @@ def extract(path):
         candidates.append({
             "decimal_recovered": decimal_recovered,
             "recovery_raw": recovery_raw,
+            "conflicting_price_reads": conflict_reads,
             "timer_recovery_raw": timer_recovery_raw,
             "box": [
                 int(z) for z in (x, y, bw, bh)
